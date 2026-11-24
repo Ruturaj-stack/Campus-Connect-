@@ -1,0 +1,12 @@
+CREATE POLICY photo_upload ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='property-photos' AND (storage.foldername(name))[1]=auth.uid()::text AND public.active_user());
+CREATE POLICY photo_read ON storage.objects FOR SELECT USING(bucket_id='property-photos' AND ((storage.foldername(name))[1]=auth.uid()::text OR EXISTS(SELECT 1 FROM public.property_images i JOIN public.properties p ON p.id=i.property_id WHERE i.url=name AND p.status='approved') OR EXISTS(SELECT 1 FROM public.room_sharing_posts r WHERE name=ANY(r.image_urls) AND r.status='approved')));
+CREATE POLICY photo_delete ON storage.objects FOR DELETE TO authenticated USING(bucket_id='property-photos' AND (storage.foldername(name))[1]=auth.uid()::text);
+CREATE POLICY document_upload ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='verification-documents' AND (storage.foldername(name))[1]=auth.uid()::text AND public.active_user());
+CREATE POLICY document_read ON storage.objects FOR SELECT TO authenticated USING(bucket_id='verification-documents' AND ((storage.foldername(name))[1]=auth.uid()::text OR EXISTS(SELECT 1 FROM public.verification_requests v WHERE v.document_path=name AND public.is_admin(v.institution_id))));
+REVOKE UPDATE ON public.profiles FROM authenticated;
+GRANT UPDATE(full_name,avatar_url,institution_id,enrollment_number,course,academic_year) ON public.profiles TO authenticated;
+REVOKE UPDATE ON public.conversation_participants FROM authenticated; GRANT UPDATE(last_read_at) ON public.conversation_participants TO authenticated;
+REVOKE UPDATE ON public.notifications FROM authenticated; GRANT UPDATE(read_at) ON public.notifications TO authenticated;
+REVOKE UPDATE ON public.property_enquiries FROM authenticated; GRANT UPDATE(status) ON public.property_enquiries TO authenticated;
+CREATE FUNCTION public.enquiry_notification() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN INSERT INTO public.notifications(user_id,title,body) SELECT owner_id,'New property enquiry',NEW.message FROM public.properties WHERE id=NEW.property_id; RETURN NEW; END $$;
+CREATE TRIGGER notify_enquiry AFTER INSERT ON public.property_enquiries FOR EACH ROW EXECUTE FUNCTION public.enquiry_notification();
