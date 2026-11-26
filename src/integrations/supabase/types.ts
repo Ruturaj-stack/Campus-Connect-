@@ -877,8 +877,15 @@ export type Database = {
         Args: { decision: string; target_id: string; target_table: string }
         Returns: undefined
       }
+      owner_name: { Args: { owner: string }; Returns: string }
+      resolve_report: { Args: { report_id: string }; Returns: undefined }
       respond_request: {
         Args: { decision: string; request_id: string }
+        Returns: undefined
+      }
+      start_enquiry_chat: { Args: { enquiry_id: string }; Returns: string }
+      suspend_user: {
+        Args: { suspend: boolean; target_user: string }
         Returns: undefined
       }
     }

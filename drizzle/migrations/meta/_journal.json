@@ -15,6 +15,13 @@
       "when": 1795499605413,
       "tag": "0001_campusconnect_storage_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795680611827,
+      "tag": "0002_campusconnect_actions",
+      "breakpoints": true
     }
   ]
 }
