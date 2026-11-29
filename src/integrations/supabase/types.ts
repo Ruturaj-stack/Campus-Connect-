@@ -849,10 +849,16 @@ export type Database = {
     }
     Functions: {
       active_user: { Args: never; Returns: boolean }
+      admin_counts: { Args: never; Returns: Json }
+      can_request_student: {
+        Args: { post: string; target: string }
+        Returns: boolean
+      }
       choose_account: {
         Args: { account: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
       }
+      connection_name: { Args: { cid: string }; Returns: string }
       discover_students: {
         Args: never
         Returns: {
@@ -878,6 +884,7 @@ export type Database = {
         Returns: undefined
       }
       owner_name: { Args: { owner: string }; Returns: string }
+      remove_listing: { Args: { property: string }; Returns: undefined }
       resolve_report: { Args: { report_id: string }; Returns: undefined }
       respond_request: {
         Args: { decision: string; request_id: string }
@@ -886,6 +893,10 @@ export type Database = {
       start_enquiry_chat: { Args: { enquiry_id: string }; Returns: string }
       suspend_user: {
         Args: { suspend: boolean; target_user: string }
+        Returns: undefined
+      }
+      update_institution: {
+        Args: { inst: string; new_name: string }
         Returns: undefined
       }
     }
