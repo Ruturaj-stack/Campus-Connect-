@@ -1,10 +1,91 @@
-import {useEffect,useState} from 'react';
-import {Link} from '@tanstack/react-router';
-import {Heart,MapPin,BedDouble,House,ShieldCheck} from 'lucide-react';
-import {toast} from 'sonner';
-import {Button} from '@/components/ui/button';
-import {supabase} from '@/integrations/supabase/client';
-import {useAccount} from '@/features/account';
-import {imageUrl} from '@/features/data';
-import type {Row} from '@/lib/campus';
-export function PropertyCard({property}:{property:Row<'properties'>&{property_images:{url:string}[]}}){const{user}=useAccount();const[url,setUrl]=useState('');const[saved,setSaved]=useState(false);useEffect(()=>{const first=property.property_images[0];if(first)imageUrl(first.url).then(setUrl);if(user)supabase.from('saved_properties').select('property_id').eq('user_id',user.id).eq('property_id',property.id).then(({data})=>setSaved(Boolean(data?.length)));},[property,user]);async function save(){if(!user){toast('Sign in to save this home');return;}const result=saved?await supabase.from('saved_properties').delete().eq('user_id',user.id).eq('property_id',property.id):await supabase.from('saved_properties').insert({user_id:user.id,property_id:property.id});if(result.error){toast.error(result.error.message);return;}setSaved(!saved);toast.success(saved?'Removed from saved homes':'Home saved');}return <article className="property-card"><div className="property-photo">{url?<img src={url} alt={property.name} loading="lazy"/>:<House size={40}/>}<span className="property-type">{property.type}</span><Button variant="secondary" size="icon" aria-label={saved?'Unsave home':'Save home'} className="save-button" onClick={save}><Heart fill={saved?'currentColor':'none'}/></Button></div><div className="property-meta"><span><ShieldCheck size={14}/>Approved listing</span><span><BedDouble size={14}/>{property.available_beds} beds</span></div><Link to="/properties/$id" params={{id:property.id}}><h3>{property.name}</h3></Link><p><MapPin size={14}/>{property.location}</p><div className="property-price">₹{property.rent.toLocaleString('en-IN')}<span>/ month</span><Link to="/properties/$id" params={{id:property.id}}>View stay ↗</Link></div></article>;}
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Heart, MapPin, BedDouble, House, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useAccount } from "@/features/account";
+import { imageUrl } from "@/features/data";
+import type { Row } from "@/lib/campus";
+export function PropertyCard({
+  property,
+}: {
+  property: Row<"properties"> & { property_images: { url: string }[] };
+}) {
+  const { user } = useAccount();
+  const [url, setUrl] = useState("");
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    const first = property.property_images[0];
+    if (first) imageUrl(first.url).then(setUrl);
+    if (user)
+      supabase
+        .from("saved_properties")
+        .select("property_id")
+        .eq("user_id", user.id)
+        .eq("property_id", property.id)
+        .then(({ data }) => setSaved(Boolean(data?.length)));
+  }, [property, user]);
+  async function save() {
+    if (!user) {
+      toast("Sign in to save this home");
+      return;
+    }
+    const result = saved
+      ? await supabase
+          .from("saved_properties")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("property_id", property.id)
+      : await supabase
+          .from("saved_properties")
+          .insert({ user_id: user.id, property_id: property.id });
+    if (result.error) {
+      toast.error(result.error.message);
+      return;
+    }
+    setSaved(!saved);
+    toast.success(saved ? "Removed from saved homes" : "Home saved");
+  }
+  return (
+    <article className="property-card">
+      <div className="property-photo">
+        {url ? <img src={url} alt={property.name} loading="lazy" /> : <House size={40} />}
+        <span className="property-type">{property.type}</span>
+        <Button
+          variant="secondary"
+          size="icon"
+          aria-label={saved ? "Unsave home" : "Save home"}
+          className="save-button"
+          onClick={save}
+        >
+          <Heart fill={saved ? "currentColor" : "none"} />
+        </Button>
+      </div>
+      <div className="property-meta">
+        <span>
+          <ShieldCheck size={14} />
+          Approved listing
+        </span>
+        <span>
+          <BedDouble size={14} />
+          {property.available_beds} beds
+        </span>
+      </div>
+      <Link to="/properties/$id" params={{ id: property.id }}>
+        <h3>{property.name}</h3>
+      </Link>
+      <p>
+        <MapPin size={14} />
+        {property.location}
+      </p>
+      <div className="property-price">
+        ₹{property.rent.toLocaleString("en-IN")}
+        <span>/ month</span>
+        <Link to="/properties/$id" params={{ id: property.id }}>
+          View stay ↗
+        </Link>
+      </div>
+    </article>
+  );
+}
