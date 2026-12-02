@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { publishedPhotoUrl } from "@/lib/photos.functions";
 export const propertiesOptions = queryOptions({
   queryKey: ["properties"],
   queryFn: async () => {
@@ -23,6 +24,8 @@ export const institutionsOptions = queryOptions({
 });
 export async function imageUrl(path: string) {
   if (path.startsWith("https://")) return path;
+  const publicUrl = await publishedPhotoUrl({ data: { path } });
+  if (publicUrl) return publicUrl;
   const { data } = await supabase.storage.from("property-photos").createSignedUrl(path, 3600);
   return data?.signedUrl ?? "";
 }

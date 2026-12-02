@@ -33,4 +33,6 @@ use the editor.
 - Use TanStack file routes with shared shell and feature modules; this preserves typed navigation and SSR boundaries.
 - Keep private data in RLS-scoped Cloud tables and expose roommate discovery via a safe projection RPC; this prevents contact and enrollment disclosure.
 - Administrative mutations go through institution-scoped database functions, never client role checks alone; this prevents privilege escalation.
+- Storage photo reads must match the exact object path, uploader, and listing folder before publication or moderation grants access; this prevents cross-owner references from exposing private uploads.
+- Direct photo storage reads are uploader/moderator-only; public photo signing uses anon-RLS publication checks before privileged signing, so approved photos remain visible without broad storage access.
 - Generate offline support with vite-plugin-pwa and register through one preview-safe wrapper; never cache private API responses or submit offline actions.

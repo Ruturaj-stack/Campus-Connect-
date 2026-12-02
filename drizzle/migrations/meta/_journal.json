@@ -36,6 +36,20 @@
       "when": 1796197824494,
       "tag": "0004_campusconnect_function_access",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796198125046,
+      "tag": "0005_bind_property_photo_reads_to_listing_uploaders",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796198234714,
+      "tag": "0006_restrict_direct_photo_downloads_to_uploaders",
+      "breakpoints": true
     }
   ]
 }
