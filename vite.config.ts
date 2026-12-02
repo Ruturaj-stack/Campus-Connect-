@@ -8,8 +8,24 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  vite: {
+    plugins: [VitePWA({
+      strategies: 'generateSW', filename: 'sw.js', injectRegister: null,
+      registerType: 'autoUpdate', manifest: false, devOptions: { enabled: false },
+      includeAssets: ['offline.html', 'icon-192.png', 'icon-512.png'],
+      workbox: {
+        globPatterns: ['**/*.{js,css,woff2}'], navigateFallback: null,
+        skipWaiting: true, clientsClaim: true,
+        runtimeCaching: [
+          { urlPattern: ({ request, url }) => request.mode === 'navigate' && !url.pathname.startsWith('/~oauth') && !url.pathname.startsWith('/api/') && !url.pathname.includes('/_serverFn'), handler: 'NetworkFirst', options: { cacheName: 'campusconnect-navigation', networkTimeoutSeconds: 5, expiration: { maxEntries: 10, maxAgeSeconds: 86400 }, precacheFallback: { fallbackURL: '/offline.html' } } },
+          { urlPattern: ({ url }) => url.origin === self.location.origin && /\/assets\/.*-[\w-]+\.(js|css|woff2)$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'campusconnect-assets', expiration: { maxEntries: 80, maxAgeSeconds: 2592000 } } },
+        ],
+      },
+    })],
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

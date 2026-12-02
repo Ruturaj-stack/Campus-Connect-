@@ -33,3 +33,4 @@ use the editor.
 - Use TanStack file routes with shared shell and feature modules; this preserves typed navigation and SSR boundaries.
 - Keep private data in RLS-scoped Cloud tables and expose roommate discovery via a safe projection RPC; this prevents contact and enrollment disclosure.
 - Administrative mutations go through institution-scoped database functions, never client role checks alone; this prevents privilege escalation.
+- Generate offline support with vite-plugin-pwa and register through one preview-safe wrapper; never cache private API responses or submit offline actions.

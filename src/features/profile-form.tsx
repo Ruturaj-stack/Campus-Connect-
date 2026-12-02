@@ -38,6 +38,7 @@ export function ProfileForm({
     accountRole === "owner" ? "owner" : "student",
   );
   const [busy, setBusy] = useState(false);
+  const [institutionId, setInstitutionId] = useState(profile.institution_id ?? '');
   const [document, setDocument] = useState<File | null>(null);
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -186,7 +187,8 @@ export function ProfileForm({
                 id="institution"
                 name="institution"
                 required
-                defaultValue={profile.institution_id ?? ""}
+                value={institutionId}
+                onChange={e => setInstitutionId(e.target.value)}
               >
                 <option value="">Choose your institution</option>
                 {institutions.data?.map((i) => (

@@ -1,24 +1,56 @@
-# Campus Connect
+# CampusConnect
 
-Implement exactly the screenshot and nothing else
+Find your space. Find your people.
 
-This project was built with [Lovable](https://lovable.dev).
+Institution-centered student accommodation and roommate discovery, initially for NMITD. Built with React, TypeScript, TanStack Start, TanStack Query, Tailwind v4, and Lovable Cloud.
 
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/9bc2c361-9b4b-43bf-a535-47e52e935dc4).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Development and tests
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
+bunx vitest run --maxWorkers=2
 ```
+
+The Lovable preview runs the app automatically. Production deploys use the Publish action in the editor; saving code does not publish it.
+
+## Environment
+
+Lovable Cloud provisions the generated browser client and managed environment. Browser configuration uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Server handlers use `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Privileged secrets stay server-only; never put them in browser variables. Do not edit generated integration files.
+
+Email/password accounts require confirmation. Successful signup without a session displays a check-email state. Password recovery uses the public `/reset-password` page. Students and owners choose only non-administrative account types.
+
+## Data and access
+
+Applied migrations live in `drizzle/migrations/` and are managed through Lovable’s migration tools. Every application table has explicit grants and RLS.
+
+- `institutions`, `profiles`, `user_roles`: institutions, private personal details, and protected account roles. Signup creates the profile and student role. Only profile and role tables reference Auth directly.
+- `student_profiles`, `owner_profiles`, `verification_requests`: preferences, owner businesses, and private review submissions.
+- `properties`, `property_images`, `rooms`: owner-managed accommodation; only approved properties are public.
+- `room_sharing_posts`, `roommate_requests`, `saved_properties`, `property_enquiries`: availability, connections, saved homes and enquiries.
+- `conversations`, `conversation_participants`, `messages`: participant-only conversations. Accepted roommate requests and owner enquiry responses create conversations.
+- `notifications`, `blocks`, `reports`, `audit_logs`: updates, safety and moderation history.
+
+Institution-scoped database functions enforce moderation, suspension and settings changes. Ordinary users cannot self-assign administrator roles or approval status. Enrollment or institution changes reset verification; administrators cannot change their own institution assignment.
+
+Roommate discovery returns only safe, opted-in, approved profiles at the caller’s institution. Email, enrollment and precise home addresses are not included. Matching weights are budget 30%, location 20%, food 15%, lifestyle 15%, sleep 10%, sharing 10%; missing dimensions are excluded and scores are renormalized.
+
+Both upload buckets are private because public buckets are disallowed by workspace policy. Property photos use signed URLs with approved-listing or owner access. Verification documents use owner/institution-admin access only. Accepted verification file types: PDF/JPEG/PNG; property photos: JPEG/PNG/WebP, max 5 MB per file.
+
+## Maps and offline support
+
+Leaflet is loaded only in the browser with credited OpenStreetMap tiles. Markers require actual saved coordinates; an empty map centers on Mumbai and explicitly states that no property coordinates exist.
+
+The manifest supplies home-screen icons. `vite-plugin-pwa` generates `/sw.js`; only `src/lib/offline.ts` registers it, and never in development, iframe/editor previews, or with `?sw=off`. Navigations use NetworkFirst; private API responses are not cached. Offline fallback shows connection status and never pretends to send changes. Published offline behavior still needs validation after publication.
+
+## Verified in preview
+
+- Desktop homepage, mobile homepage without horizontal overflow, and signed-in dashboard render.
+- Student personal information and preferences save, advance through onboarding, and read back.
+- Owner onboarding, pending property creation with an actual photo upload, and rent editing read back.
+- A non-admin cannot promote themselves, approve a listing, or self-verify.
+- Routing, all six matching weights, missing preferences and offline registration guards pass automated tests.
+
+## Remaining launch work
+
+The product is not yet certified production-ready. Confirm approved NMITD email domains and designate the first registered administrator before enabling institutional administration. No email domain is guessed or automatically trusted. Complete multi-account moderation, request acceptance, messaging/realtime delivery, confirmation email and password recovery end-to-end checks; validate published offline operation. Advanced recommendation/history analytics, per-room management, profile avatars, comprehensive rate limiting and additional discovery filters need further implementation. Empty production data is deliberately not filled with invented listings or students.
