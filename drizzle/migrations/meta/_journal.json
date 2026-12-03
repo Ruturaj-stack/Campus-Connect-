@@ -50,6 +50,20 @@
       "when": 1796198234714,
       "tag": "0006_restrict_direct_photo_downloads_to_uploaders",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796318499816,
+      "tag": "0007_complete_backend_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796318582665,
+      "tag": "0008_safe_report_target_resolution",
+      "breakpoints": true
     }
   ]
 }

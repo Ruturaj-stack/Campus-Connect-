@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/campus/empty";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
+import { useRecordUpdates } from "@/hooks/use-record-updates";
 export function Requests() {
   const { user } = useAccount();
   const query = useQuery({
@@ -19,8 +21,13 @@ export function Requests() {
       return data;
     },
   });
+  const [busy, setBusy] = useState(false);
+  useRecordUpdates("roommate_requests", `sender_id=eq.${user?.id ?? ""}`, ["requests", user?.id], !!user);
+  useRecordUpdates("roommate_requests", `recipient_id=eq.${user?.id ?? ""}`, ["requests", user?.id], !!user);
   async function respond(id: string, decision: string) {
+    setBusy(true);
     const { error } = await supabase.rpc("respond_request", { request_id: id, decision });
+    setBusy(false);
     if (error) toast.error(error.message);
     else {
       toast.success(`Request ${decision}`);
@@ -47,13 +54,13 @@ export function Requests() {
               {r.status === "pending" && (
                 <div className="record-actions">
                   {r.sender_id === user?.id ? (
-                    <Button variant="outline" onClick={() => respond(r.id, "withdrawn")}>
+                    <Button disabled={busy} variant="outline" onClick={() => respond(r.id, "withdrawn")}>
                       Withdraw
                     </Button>
                   ) : (
                     <>
-                      <Button onClick={() => respond(r.id, "accepted")}>Accept</Button>
-                      <Button variant="outline" onClick={() => respond(r.id, "rejected")}>
+                      <Button disabled={busy} onClick={() => respond(r.id, "accepted")}>Accept</Button>
+                      <Button disabled={busy} variant="outline" onClick={() => respond(r.id, "rejected")}>
                         Decline
                       </Button>
                     </>

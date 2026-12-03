@@ -36,3 +36,6 @@ use the editor.
 - Storage photo reads must match the exact object path, uploader, and listing folder before publication or moderation grants access; this prevents cross-owner references from exposing private uploads.
 - Direct photo storage reads are uploader/moderator-only; public photo signing uses anon-RLS publication checks before privileged signing, so approved photos remain visible without broad storage access.
 - Generate offline support with vite-plugin-pwa and register through one preview-safe wrapper; never cache private API responses or submit offline actions.
+- Enforce record integrity with database triggers and column-scoped update grants; RLS ownership alone cannot prevent moving conversation membership or rewriting system records.
+- Use scoped, debounced realtime subscriptions with reconnect refetching; this prevents missed updates and duplicate subscription callbacks.
+- Keep backend integration fixtures explicitly marked as tests and remove them after verification; production must never retain fabricated application records.

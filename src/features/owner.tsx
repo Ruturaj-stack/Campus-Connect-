@@ -18,7 +18,7 @@ export function OwnerProperties({ profile }: { profile: Row<"profiles"> }) {
         .from("properties")
         .select("*")
         .eq("owner_id", profile.id)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data;
     },
@@ -156,7 +156,10 @@ export function Enquiries() {
                 onClick={async () => {
                   const { error } = await supabase.rpc("start_enquiry_chat", { enquiry_id: e.id });
                   if (error) toast.error(error.message);
-                  else toast.success("Conversation opened. Find it in Messages.");
+                  else {
+                    toast.success("Conversation opened. Find it in Messages.");
+                    query.refetch();
+                  }
                 }}
               >
                 Open conversation

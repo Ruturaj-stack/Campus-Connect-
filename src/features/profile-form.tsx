@@ -33,6 +33,15 @@ export function ProfileForm({
       return data;
     },
   });
+  const owner = useQuery({
+    queryKey: ["owner-profile", profile.id],
+    enabled: accountRole === "owner",
+    queryFn: async () => {
+      const { data, error } = await supabase.from("owner_profiles").select("business_name").eq("user_id", profile.id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
   const [step, setStep] = useState(1);
   const [role, setRole] = useState<"student" | "owner">(
     accountRole === "owner" ? "owner" : "student",
@@ -84,17 +93,8 @@ export function ProfileForm({
               .upload(path, document);
             if (upload.error) throw upload.error;
           }
-          const pending = await supabase
-            .from("verification_requests")
-            .select("id")
-            .eq("user_id", user.id)
-            .eq("status", "pending");
-          if (!pending.data?.length) {
-            const request = await supabase
-              .from("verification_requests")
-              .insert({ user_id: user.id, institution_id: institution, document_path: path });
-            if (request.error) throw request.error;
-          }
+          const request = await supabase.rpc("submit_verification", { document: path });
+          if (request.error) throw request.error;
         }
         setStep(role === "owner" ? 3 : 2);
       } else if (step === 2) {
@@ -207,7 +207,8 @@ export function ProfileForm({
                 id="enrollment"
                 name={role === "student" ? "enrollment" : "business"}
                 required
-                defaultValue={role === "student" ? (profile.enrollment_number ?? "") : ""}
+                key={`${role}-${owner.data?.business_name ?? ""}`}
+                defaultValue={role === "student" ? (profile.enrollment_number ?? "") : (owner.data?.business_name ?? "")}
               />
             </div>
           </div>

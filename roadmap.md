@@ -1,4 +1,7 @@
 # CampusConnect
+- [ ] Audit every existing screen action and complete missing backend connections without redesign
+- [ ] Harden and test database validation, ownership, moderation, storage and messaging across accounts
+- [ ] Verify signed-in screen flows and document only verified results and remaining blockers
 - [x] Premium public website and discovery navigation
 - [x] Cloud connection, secure schema, accounts and onboarding — student and owner saving verified
 - [x] Property discovery, owner submissions with photos, editing and room-sharing implementation

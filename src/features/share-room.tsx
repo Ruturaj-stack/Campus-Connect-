@@ -22,7 +22,7 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
         .from("room_sharing_posts")
         .select("*")
         .eq("user_id", user?.id ?? "")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data;
     },
@@ -35,7 +35,7 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
     try {
       const urls = [...(edit?.image_urls ?? [])];
       if (
-        files.length > 8 ||
+        files.length + urls.length > 8 ||
         files.some(
           (file) =>
             file.size > 5 * 1024 * 1024 ||
@@ -75,6 +75,7 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
       toast.success("Your room has been submitted for review.");
       setOpen(false);
       setEdit(null);
+      setFiles([]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Unable to save room.");
     } finally {
@@ -175,6 +176,7 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
           onClick={() => {
             setOpen(false);
             setEdit(null);
+            setFiles([]);
           }}
         >
           Cancel

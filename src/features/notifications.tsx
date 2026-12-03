@@ -1,14 +1,13 @@
-import { useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/campus/empty";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
+import { useRecordUpdates } from "@/hooks/use-record-updates";
 export function Notifications() {
   const { user } = useAccount();
-  const qc = useQueryClient();
   const query = useQuery({
     queryKey: ["notifications", user?.id],
     enabled: !!user,
@@ -22,20 +21,7 @@ export function Notifications() {
       return data;
     },
   });
-  useEffect(() => {
-    if (!user) return;
-    const channel = supabase
-      .channel(`notifications-${crypto.randomUUID()}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        () => qc.invalidateQueries({ queryKey: ["notifications"] }),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user, qc]);
+  useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["notifications", user?.id], !!user);
   async function read(id?: string) {
     if (!user) return;
     let q = supabase

@@ -824,6 +824,7 @@ export type Database = {
         Row: {
           created_at: string
           document_path: string | null
+          enrollment_number: string | null
           id: string
           institution_id: string | null
           status: string
@@ -833,6 +834,7 @@ export type Database = {
         Insert: {
           created_at?: string
           document_path?: string | null
+          enrollment_number?: string | null
           id?: string
           institution_id?: string | null
           status?: string
@@ -841,6 +843,7 @@ export type Database = {
         Update: {
           created_at?: string
           document_path?: string | null
+          enrollment_number?: string | null
           id?: string
           institution_id?: string | null
           status?: string
@@ -878,6 +881,7 @@ export type Database = {
         Args: { account: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
       }
+      connection_blocked: { Args: { other_user: string }; Returns: boolean }
       connection_name: { Args: { cid: string }; Returns: string }
       discover_students: {
         Args: Record<PropertyKey, never>
@@ -903,14 +907,24 @@ export type Database = {
         Args: { decision: string; target_id: string; target_table: string }
         Returns: undefined
       }
+      my_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          conversation_id: string
+          last_read_at: string
+          name: string
+        }[]
+      }
       owner_name: { Args: { owner: string }; Returns: string }
       remove_listing: { Args: { property: string }; Returns: undefined }
+      report_target_institution: { Args: { target: string }; Returns: string }
       resolve_report: { Args: { report_id: string }; Returns: undefined }
       respond_request: {
         Args: { decision: string; request_id: string }
         Returns: undefined
       }
       start_enquiry_chat: { Args: { enquiry_id: string }; Returns: string }
+      submit_verification: { Args: { document?: string }; Returns: string }
       suspend_user: {
         Args: { suspend: boolean; target_user: string }
         Returns: undefined

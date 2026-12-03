@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/campus/empty";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
+import { useRecordUpdates } from "@/hooks/use-record-updates";
 export function Messages() {
   const { user } = useAccount();
   const [cid, setCid] = useState("");
@@ -16,19 +17,9 @@ export function Messages() {
     queryKey: ["conversations", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("conversation_participants")
-        .select("conversation_id,last_read_at")
-        .eq("user_id", user?.id ?? "");
+      const { data, error } = await supabase.rpc("my_conversations");
       if (error) throw error;
-      return Promise.all(
-        data.map(async (c) => {
-          const { name } = {
-            name: (await supabase.rpc("connection_name", { cid: c.conversation_id })).data,
-          };
-          return { ...c, name: name || "Conversation" };
-        }),
-      );
+      return data;
     },
   });
   const messages = useQuery({
@@ -39,40 +30,24 @@ export function Messages() {
         .from("messages")
         .select("*")
         .eq("conversation_id", cid)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(200);
       if (error) throw error;
-      return data;
+      return data.reverse();
     },
   });
+  useRecordUpdates("messages", `conversation_id=eq.${cid}`, ["messages", cid], !!cid);
+  useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["conversations", user?.id], !!user);
   useEffect(() => {
     if (!cid) return;
-    const channel = supabase
-      .channel(`chat-${cid}-${crypto.randomUUID()}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${cid}`,
-        },
-        () => {
-          qc.invalidateQueries({ queryKey: ["messages", cid] });
-        },
-      )
-      .subscribe();
     if (user)
       supabase
         .from("conversation_participants")
         .update({ last_read_at: new Date().toISOString() })
         .eq("conversation_id", cid)
         .eq("user_id", user.id)
-        .then(() => {});
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [cid, qc, user]);
+        .then(({ error }) => { if (error) toast.error("Could not mark conversation as read."); });
+  }, [cid, user, messages.dataUpdatedAt]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!user || !text.trim() || !cid) return;
@@ -87,6 +62,7 @@ export function Messages() {
     }
     setText("");
     await messages.refetch();
+    await qc.invalidateQueries({ queryKey: ["conversations"] });
   }
   return (
     <>
