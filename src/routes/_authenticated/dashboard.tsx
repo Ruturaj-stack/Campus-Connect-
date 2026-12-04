@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { useRecordUpdates } from "@/hooks/use-record-updates";
 import {
   LayoutDashboard,
   Search,
@@ -41,6 +43,8 @@ function Dashboard() {
   const { user } = useAccount();
   const [tab, setTab] = useState("overview");
   const [onboarding, setOnboarding] = useState(false);
+  useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["stats", user?.id], !!user);
+  useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["account-details", user?.id], !!user);
   const details = useQuery({
     queryKey: ["account-details", user?.id],
     enabled: !!user,
@@ -160,7 +164,10 @@ function Dashboard() {
             </Button>
           </>
         )}
-        <Button variant="ghost" onClick={() => supabase.auth.signOut()}>
+        <Button variant="ghost" onClick={async () => {
+          const { error } = await supabase.auth.signOut();
+          if (error) toast.error("Could not log out. Please try again.");
+        }}>
           <LogOut />
           Log out
         </Button>
@@ -223,6 +230,8 @@ function Dashboard() {
             <h2 className="section-title">Saved homes.</h2>
             {saved.isPending ? (
               <div className="loading">Loading…</div>
+            ) : saved.isError ? (
+              <div className="error-state">Unable to load saved homes. <Button variant="link" onClick={() => saved.refetch()}>Try again</Button></div>
             ) : saved.data?.length ? (
               <div className="property-grid">
                 {saved.data.map((p) => (

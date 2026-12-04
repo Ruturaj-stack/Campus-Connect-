@@ -1,7 +1,7 @@
 // Opt-in live integration suite: bun src/test/backend.integration.ts
 // Fixtures are explicitly labelled QA, scoped to separate test institutions, and removed.
 import { createClient } from "@supabase/supabase-js";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import type { Database } from "@/integrations/supabase/types";
 
 const url = process.env["SUPABASE_URL"];
@@ -61,6 +61,8 @@ async function account(role: Database["public"]["Enums"]["app_role"], inst: stri
   return { id, c, email, password, name };
 }
 async function cleanup() {
+  if (properties.length) await admin.from("properties").update({ status: "pending" }).in("id", properties);
+  if (posts.length) await admin.from("room_sharing_posts").update({ status: "pending" }).in("id", posts);
   for (const upload of uploads) await admin.storage.from(upload.bucket).remove([upload.path]);
   if (users.length) {
     await admin.from("reports").delete().in("reporter_id", users);
@@ -79,6 +81,15 @@ async function cleanup() {
     if (result.error) throw new Error("QA account cleanup failed");
   }
   if (institutions.length) await admin.from("institutions").delete().in("id", institutions);
+}
+
+if (process.argv.includes("--cleanup")) {
+  const state = JSON.parse(await readFile("/tmp/browser/backend/state.json", "utf8")) as { users: string[]; institutions: string[]; properties: string[]; posts: string[]; conversations: string[]; uploads: { bucket: string; path: string }[] };
+  users.push(...state.users); institutions.push(...state.institutions); properties.push(...state.properties); posts.push(...state.posts); conversations.push(...state.conversations); uploads.push(...state.uploads);
+  await cleanup();
+  await rm("/tmp/browser/backend/state.json");
+  console.log("QA fixtures and credentials removed.");
+  process.exit(0);
 }
 
 try {
@@ -146,6 +157,10 @@ try {
   await ok(m.c.rpc("moderate", { target_table: "properties", target_id: prop.id, decision: "approved" }), "moderator approves property");
   await ok(anon.from("properties").select("id,rooms(id),property_images(url)").eq("id", prop.id).single(), "approved property and inventory readable publicly");
   await denied(o.c.from("property_images").insert({ property_id: prop.id, url: photoPath }), "approved photos cannot change without review");
+  await invisible(o.c.from("property_images").delete().eq("property_id", prop.id).select("id"), "approved photos cannot be deleted without review");
+  await invisible(o.c.from("rooms").delete().eq("id", room.id).select("id"), "approved room inventory cannot be deleted without review");
+  await o.c.storage.from("property-photos").remove([photoPath]);
+  await ok(o.c.storage.from("property-photos").download(photoPath), "approved photo file survives attempted direct deletion");
   await ok(a.c.from("saved_properties").insert({ user_id: a.id, property_id: prop.id }), "save approved home");
   await invisible(b.c.from("saved_properties").select("*").eq("user_id", a.id), "saved homes private to owner");
   await ok(a.c.from("saved_properties").delete().eq("user_id", a.id).eq("property_id", prop.id), "unsave home");

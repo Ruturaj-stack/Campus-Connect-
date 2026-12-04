@@ -66,6 +66,9 @@ export function PropertyForm({
             .single()
         : await supabase.from("properties").insert(values).select("id").single();
       if (result.error) throw result.error;
+      const current = await supabase.from("property_images").select("id", { count: "exact", head: true }).eq("property_id", result.data.id);
+      if (current.error) throw current.error;
+      if ((current.count ?? 0) + files.length > 8) throw new Error("A property can have at most 8 photos in total.");
       for (const file of files) {
         const path = `${user.id}/${result.data.id}/${crypto.randomUUID()}.${file.name.split(".").at(-1)}`;
         const upload = await supabase.storage.from("property-photos").upload(path, file);
@@ -73,7 +76,10 @@ export function PropertyForm({
         const image = await supabase
           .from("property_images")
           .insert({ property_id: result.data.id, url: path });
-        if (image.error) throw image.error;
+        if (image.error) {
+          await supabase.storage.from("property-photos").remove([path]);
+          throw image.error;
+        }
       }
       toast.success("Property submitted for review.");
       await qc.invalidateQueries();
