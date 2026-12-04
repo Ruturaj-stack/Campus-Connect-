@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { MapPin, Flag, House } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { imageUrl } from "@/features/data";
+import { imageUrl, propertyOptions } from "@/features/data";
 import { useAccount } from "@/features/account";
 import { pageHead } from "@/lib/campus";
 export const Route = createFileRoute("/properties/$id")({
@@ -15,25 +15,14 @@ export const Route = createFileRoute("/properties/$id")({
       "Photos, rent, deposit, amenities and availability for this CampusConnect stay.",
     ),
   component: Detail,
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(propertyOptions(params.id)),
 });
 function Detail() {
   const { id } = Route.useParams();
   const { user } = useAccount();
   const [urls, setUrls] = useState<string[]>([]);
   const [message, setMessage] = useState("");
-  const q = useQuery({
-    queryKey: ["property", id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("properties")
-        .select("*,property_images(*)")
-        .eq("id", id)
-        .maybeSingle();
-      if (error) throw error;
-      const owner = data ? await supabase.rpc("owner_name", { owner: data.owner_id }) : null;
-      return data ? { ...data, owner: owner?.data ?? "" } : null;
-    },
-  });
+  const q = useQuery(propertyOptions(id));
   useEffect(() => {
     if (q.data) Promise.all(q.data.property_images.map((i) => imageUrl(i.url))).then(setUrls);
   }, [q.data]);

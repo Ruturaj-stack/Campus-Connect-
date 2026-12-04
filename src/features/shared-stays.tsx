@@ -87,9 +87,11 @@ function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
 export function SharedStays({
   location = "",
   budget = "",
+  onCount,
 }: {
   location?: string;
   budget?: string;
+  onCount?: (count: number) => void;
 }) {
   const query = useQuery({
     queryKey: ["shared-stays", location, budget],
@@ -107,6 +109,7 @@ export function SharedStays({
       return data;
     },
   });
+  useEffect(() => { onCount?.(query.data?.length ?? 0); }, [query.data, onCount]);
   return query.isPending ? (
     <div className="loading">Finding shared spaces…</div>
   ) : query.isError ? (

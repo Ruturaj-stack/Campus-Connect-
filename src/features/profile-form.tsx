@@ -93,7 +93,7 @@ export function ProfileForm({
               .upload(path, document);
             if (upload.error) throw upload.error;
           }
-          const request = await supabase.rpc("submit_verification", { document: path });
+          const request = await supabase.rpc("submit_verification", path ? { document: path } : {});
           if (request.error) throw request.error;
         }
         setStep(role === "owner" ? 3 : 2);

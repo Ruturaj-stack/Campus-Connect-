@@ -39,3 +39,4 @@ use the editor.
 - Enforce record integrity with database triggers and column-scoped update grants; RLS ownership alone cannot prevent moving conversation membership or rewriting system records.
 - Use scoped, debounced realtime subscriptions with reconnect refetching; this prevents missed updates and duplicate subscription callbacks.
 - Keep backend integration fixtures explicitly marked as tests and remove them after verification; production must never retain fabricated application records.
+- Fetch public accommodation through server publishable clients and apply discovery filters before limits; this keeps SSR safe and prevents client-side filtering from hiding matching records beyond the first batch.

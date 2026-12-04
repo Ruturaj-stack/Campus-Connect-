@@ -1,6 +1,6 @@
 // Opt-in live integration suite: bun src/test/backend.integration.ts
 // Fixtures are explicitly labelled QA, scoped to separate test institutions, and removed.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 import { mkdir, writeFile } from "node:fs/promises";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -54,7 +54,8 @@ async function account(role: Database["public"]["Enums"]["app_role"], inst: stri
   const id = created.data.user.id;
   users.push(id);
   const c = client(key ?? "");
-  await ok(c.auth.signInWithPassword({ email, password }), `real password authentication for ${name}`);
+  const signedIn = await c.auth.signInWithPassword({ email, password });
+  assert(!signedIn.error && !!signedIn.data.session, `real password authentication for ${name}`);
   await ok(admin.from("user_roles").update({ role }).eq("user_id", id), `set isolated ${name} role`);
   await ok(admin.from("profiles").update({ institution_id: inst, enrollment_number: `QA-${name}`, course: "QA course" }).eq("id", id), `set ${name} test institution`);
   return { id, c, email, password, name };
@@ -90,7 +91,8 @@ try {
   const o = await account("owner", inst, "Owner");
   const m = await account("college_admin", inst, "Moderator");
   const x = await account("student", otherInst, "Outsider");
-  await denied(a.c.from("user_roles").update({ role: "super_admin" }).eq("user_id", a.id), "student cannot elevate role");
+  await invisible(a.c.from("user_roles").update({ role: "super_admin" }).eq("user_id", a.id).select("role"), "student cannot elevate role");
+  assert((await ok(a.c.from("user_roles").select("role").eq("user_id", a.id).single(), "read server-validated role")).role === "student", "role remains student after escalation attempt");
   await denied(a.c.rpc("choose_account", { account: "super_admin" }), "account chooser rejects administrator role");
   await denied(m.c.rpc("choose_account", { account: "student" }), "administrator cannot downgrade through chooser");
   await denied(a.c.from("profiles").update({ verification_status: "approved" }).eq("id", a.id), "student cannot self-verify");

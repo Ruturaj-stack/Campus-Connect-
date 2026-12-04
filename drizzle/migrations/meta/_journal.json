@@ -64,6 +64,13 @@
       "when": 1796318582665,
       "tag": "0008_safe_report_target_resolution",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796370217061,
+      "tag": "0009_fix_record_validation_dispatch",
+      "breakpoints": true
     }
   ]
 }

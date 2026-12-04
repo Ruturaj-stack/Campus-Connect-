@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PropertyCard } from "@/components/campus/property-card";
 import { SharedStays } from "@/features/shared-stays";
 import { Empty } from "@/components/campus/empty";
-import { propertiesOptions } from "@/features/data";
+import { filteredPropertiesOptions } from "@/features/data";
 import { pageHead, propertyTypes } from "@/lib/campus";
 const PropertyMap = lazy(() => import("@/features/property-map"));
 type Search = { location?: string; type?: string; budget?: string };
@@ -21,6 +21,8 @@ export const Route = createFileRoute("/explore")({
       "Explore student stays",
       "Discover approved student accommodation near your campus. Filter PGs, flats and shared rooms by location, rent and amenities.",
     ),
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(filteredPropertiesOptions(deps)),
   component: Explore,
 });
 function Explore() {
@@ -33,18 +35,9 @@ function Explore() {
   const [furnished, setFurnished] = useState(false);
   const [map, setMap] = useState(false);
   const [shared, setShared] = useState(false);
-  const query = useQuery(propertiesOptions);
-  const properties = query.data?.filter(
-    (p) =>
-      (!location ||
-        p.location.toLowerCase().includes(location.toLowerCase()) ||
-        p.name.toLowerCase().includes(location.toLowerCase())) &&
-      (!type || p.type === type) &&
-      (!budget || p.rent <= Number(budget)) &&
-      (!food || p.food) &&
-      (!ac || p.ac) &&
-      (!furnished || p.furnished),
-  );
+  const [sharedCount, setSharedCount] = useState(0);
+  const query = useQuery(filteredPropertiesOptions({ location, type, budget, food, ac, furnished }));
+  const properties = query.data;
   return (
     <main className="container pb-16">
       <div className="page-intro reveal">
@@ -78,6 +71,7 @@ function Explore() {
         <select
           className="field"
           aria-label="Property type"
+          disabled={shared}
           value={type}
           onChange={(e) => setType(e.target.value)}
         >
@@ -95,34 +89,35 @@ function Explore() {
           value={budget}
           onChange={(e) => setBudget(e.target.value)}
         />
-        <Button variant={map ? "default" : "outline"} onClick={() => setMap(!map)}>
+        <Button disabled={shared} variant={map ? "default" : "outline"} onClick={() => setMap(!map)}>
           {map ? <LayoutGrid /> : <Map />}
           {map ? "List" : "Map"}
         </Button>
       </div>
       <div className="flex flex-wrap gap-5 mb-7">
         <label className="check-row m-0">
-          <input type="checkbox" checked={food} onChange={(e) => setFood(e.target.checked)} />
+          <input disabled={shared} type="checkbox" checked={food} onChange={(e) => setFood(e.target.checked)} />
           Food included
         </label>
         <label className="check-row m-0">
-          <input type="checkbox" checked={ac} onChange={(e) => setAc(e.target.checked)} />
+          <input disabled={shared} type="checkbox" checked={ac} onChange={(e) => setAc(e.target.checked)} />
           Air conditioning
         </label>
         <label className="check-row m-0">
           <input
             type="checkbox"
+            disabled={shared}
             checked={furnished}
             onChange={(e) => setFurnished(e.target.checked)}
           />
           Furnished
         </label>
         <span className="ml-auto text-xs text-muted-foreground">
-          {properties?.length ?? 0} available stays
+          {shared ? sharedCount : (properties?.length ?? 0)} available stays
         </span>
       </div>
       {shared ? (
-        <SharedStays location={location} budget={budget} />
+        <SharedStays location={location} budget={budget} onCount={setSharedCount} />
       ) : query.isPending ? (
         <div className="loading">Finding available stays…</div>
       ) : query.isError ? (

@@ -32,6 +32,7 @@ export const Route = createFileRoute("/")({
       "Find student-friendly accommodation and compatible roommates with CampusConnect. Find your space. Find your people.",
     ),
   component: Home,
+  loader: ({ context }) => context.queryClient.ensureQueryData(propertiesOptions),
 });
 function Home() {
   const [category, setCategory] = useState("All stays");

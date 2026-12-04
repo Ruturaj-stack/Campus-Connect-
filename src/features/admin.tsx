@@ -197,7 +197,7 @@ export function Admin({ profile }: { profile: Row<"profiles"> }) {
                   {"description" in item && <p>{item.description}</p>}
                   {"enrollment_number" in item && (
                     <p>
-                      {item.course} · Enrollment {item.enrollment_number}
+                      {"course" in item ? item.course : ""} · Enrollment {item.enrollment_number}
                     </p>
                   )}
                   {"document_path" in item && item.document_path && (
