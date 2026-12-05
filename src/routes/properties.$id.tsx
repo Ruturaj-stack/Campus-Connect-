@@ -22,7 +22,10 @@ function Detail() {
   const { user } = useAccount();
   const [urls, setUrls] = useState<string[]>([]);
   const [message, setMessage] = useState("");
-  const q = useQuery(propertyOptions(id));
+  // Bridge the server-prefetched loader data into the client cache so the
+  // first hydration render matches the SSR HTML (avoids a loading flash).
+  const loaderData = Route.useLoaderData();
+  const q = useQuery({ ...propertyOptions(id), placeholderData: loaderData });
   useEffect(() => {
     if (q.data) Promise.all(q.data.property_images.map((i) => imageUrl(i.url))).then(setUrls);
   }, [q.data]);

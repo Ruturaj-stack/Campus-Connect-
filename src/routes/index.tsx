@@ -40,7 +40,10 @@ function Home() {
   const [type, setType] = useState("");
   const [budget, setBudget] = useState("");
   const navigate = useNavigate();
-  const listings = useQuery(propertiesOptions);
+  // Bridge the server-prefetched loader data into the client cache so the
+  // first hydration render matches the SSR HTML (avoids a loading flash).
+  const loaderData = Route.useLoaderData();
+  const listings = useQuery({ ...propertiesOptions, placeholderData: loaderData });
   const visible = listings.data
     ?.filter((p) => category === "All stays" || p.type === category)
     .slice(0, 3);

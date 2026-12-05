@@ -22,8 +22,18 @@ export function Requests() {
     },
   });
   const [busy, setBusy] = useState(false);
-  useRecordUpdates("roommate_requests", `sender_id=eq.${user?.id ?? ""}`, ["requests", user?.id], !!user);
-  useRecordUpdates("roommate_requests", `recipient_id=eq.${user?.id ?? ""}`, ["requests", user?.id], !!user);
+  useRecordUpdates(
+    "roommate_requests",
+    `sender_id=eq.${user?.id ?? ""}`,
+    ["requests", user?.id],
+    !!user,
+  );
+  useRecordUpdates(
+    "roommate_requests",
+    `recipient_id=eq.${user?.id ?? ""}`,
+    ["requests", user?.id],
+    !!user,
+  );
   async function respond(id: string, decision: string) {
     setBusy(true);
     const { error } = await supabase.rpc("respond_request", { request_id: id, decision });
@@ -54,13 +64,23 @@ export function Requests() {
               {r.status === "pending" && (
                 <div className="record-actions">
                   {r.sender_id === user?.id ? (
-                    <Button disabled={busy} variant="outline" onClick={() => respond(r.id, "withdrawn")}>
+                    <Button
+                      disabled={busy}
+                      variant="outline"
+                      onClick={() => respond(r.id, "withdrawn")}
+                    >
                       Withdraw
                     </Button>
                   ) : (
                     <>
-                      <Button disabled={busy} onClick={() => respond(r.id, "accepted")}>Accept</Button>
-                      <Button disabled={busy} variant="outline" onClick={() => respond(r.id, "rejected")}>
+                      <Button disabled={busy} onClick={() => respond(r.id, "accepted")}>
+                        Accept
+                      </Button>
+                      <Button
+                        disabled={busy}
+                        variant="outline"
+                        onClick={() => respond(r.id, "rejected")}
+                      >
                         Decline
                       </Button>
                     </>

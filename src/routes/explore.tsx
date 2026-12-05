@@ -22,7 +22,8 @@ export const Route = createFileRoute("/explore")({
       "Discover approved student accommodation near your campus. Filter PGs, flats and shared rooms by location, rent and amenities.",
     ),
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => context.queryClient.ensureQueryData(filteredPropertiesOptions(deps)),
+  loader: ({ context, deps }) =>
+    context.queryClient.ensureQueryData(filteredPropertiesOptions(deps)),
   component: Explore,
 });
 function Explore() {
@@ -36,7 +37,9 @@ function Explore() {
   const [map, setMap] = useState(false);
   const [shared, setShared] = useState(false);
   const [sharedCount, setSharedCount] = useState(0);
-  const query = useQuery(filteredPropertiesOptions({ location, type, budget, food, ac, furnished }));
+  const query = useQuery(
+    filteredPropertiesOptions({ location, type, budget, food, ac, furnished }),
+  );
   const properties = query.data;
   return (
     <main className="container pb-16">
@@ -89,18 +92,32 @@ function Explore() {
           value={budget}
           onChange={(e) => setBudget(e.target.value)}
         />
-        <Button disabled={shared} variant={map ? "default" : "outline"} onClick={() => setMap(!map)}>
+        <Button
+          disabled={shared}
+          variant={map ? "default" : "outline"}
+          onClick={() => setMap(!map)}
+        >
           {map ? <LayoutGrid /> : <Map />}
           {map ? "List" : "Map"}
         </Button>
       </div>
       <div className="flex flex-wrap gap-5 mb-7">
         <label className="check-row m-0">
-          <input disabled={shared} type="checkbox" checked={food} onChange={(e) => setFood(e.target.checked)} />
+          <input
+            disabled={shared}
+            type="checkbox"
+            checked={food}
+            onChange={(e) => setFood(e.target.checked)}
+          />
           Food included
         </label>
         <label className="check-row m-0">
-          <input disabled={shared} type="checkbox" checked={ac} onChange={(e) => setAc(e.target.checked)} />
+          <input
+            disabled={shared}
+            type="checkbox"
+            checked={ac}
+            onChange={(e) => setAc(e.target.checked)}
+          />
           Air conditioning
         </label>
         <label className="check-row m-0">

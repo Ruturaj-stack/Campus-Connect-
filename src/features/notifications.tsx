@@ -21,7 +21,12 @@ export function Notifications() {
       return data;
     },
   });
-  useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["notifications", user?.id], !!user);
+  useRecordUpdates(
+    "notifications",
+    `user_id=eq.${user?.id ?? ""}`,
+    ["notifications", user?.id],
+    !!user,
+  );
   async function read(id?: string) {
     if (!user) return;
     let q = supabase

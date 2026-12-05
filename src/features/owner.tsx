@@ -18,7 +18,8 @@ export function OwnerProperties({ profile }: { profile: Row<"profiles"> }) {
         .from("properties")
         .select("*")
         .eq("owner_id", profile.id)
-        .order("created_at", { ascending: false }).limit(100);
+        .order("created_at", { ascending: false })
+        .limit(100);
       if (error) throw error;
       return data;
     },

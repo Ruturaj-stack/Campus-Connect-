@@ -37,7 +37,12 @@ export function Messages() {
     },
   });
   useRecordUpdates("messages", `conversation_id=eq.${cid}`, ["messages", cid], !!cid);
-  useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["conversations", user?.id], !!user);
+  useRecordUpdates(
+    "notifications",
+    `user_id=eq.${user?.id ?? ""}`,
+    ["conversations", user?.id],
+    !!user,
+  );
   useEffect(() => {
     if (!cid) return;
     if (user)
@@ -46,7 +51,9 @@ export function Messages() {
         .update({ last_read_at: new Date().toISOString() })
         .eq("conversation_id", cid)
         .eq("user_id", user.id)
-        .then(({ error }) => { if (error) toast.error("Could not mark conversation as read."); });
+        .then(({ error }) => {
+          if (error) toast.error("Could not mark conversation as read.");
+        });
   }, [cid, user, messages.dataUpdatedAt]);
   async function send(e: React.FormEvent) {
     e.preventDefault();

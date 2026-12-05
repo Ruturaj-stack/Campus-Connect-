@@ -109,7 +109,9 @@ export function SharedStays({
       return data;
     },
   });
-  useEffect(() => { onCount?.(query.data?.length ?? 0); }, [query.data, onCount]);
+  useEffect(() => {
+    onCount?.(query.data?.length ?? 0);
+  }, [query.data, onCount]);
   return query.isPending ? (
     <div className="loading">Finding shared spaces…</div>
   ) : query.isError ? (

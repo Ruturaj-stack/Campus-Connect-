@@ -44,7 +44,12 @@ function Dashboard() {
   const [tab, setTab] = useState("overview");
   const [onboarding, setOnboarding] = useState(false);
   useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["stats", user?.id], !!user);
-  useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["account-details", user?.id], !!user);
+  useRecordUpdates(
+    "notifications",
+    `user_id=eq.${user?.id ?? ""}`,
+    ["account-details", user?.id],
+    !!user,
+  );
   const details = useQuery({
     queryKey: ["account-details", user?.id],
     enabled: !!user,
@@ -164,10 +169,13 @@ function Dashboard() {
             </Button>
           </>
         )}
-        <Button variant="ghost" onClick={async () => {
-          const { error } = await supabase.auth.signOut();
-          if (error) toast.error("Could not log out. Please try again.");
-        }}>
+        <Button
+          variant="ghost"
+          onClick={async () => {
+            const { error } = await supabase.auth.signOut();
+            if (error) toast.error("Could not log out. Please try again.");
+          }}
+        >
           <LogOut />
           Log out
         </Button>
@@ -231,7 +239,12 @@ function Dashboard() {
             {saved.isPending ? (
               <div className="loading">Loading…</div>
             ) : saved.isError ? (
-              <div className="error-state">Unable to load saved homes. <Button variant="link" onClick={() => saved.refetch()}>Try again</Button></div>
+              <div className="error-state">
+                Unable to load saved homes.{" "}
+                <Button variant="link" onClick={() => saved.refetch()}>
+                  Try again
+                </Button>
+              </div>
             ) : saved.data?.length ? (
               <div className="property-grid">
                 {saved.data.map((p) => (

@@ -37,7 +37,11 @@ export function ProfileForm({
     queryKey: ["owner-profile", profile.id],
     enabled: accountRole === "owner",
     queryFn: async () => {
-      const { data, error } = await supabase.from("owner_profiles").select("business_name").eq("user_id", profile.id).maybeSingle();
+      const { data, error } = await supabase
+        .from("owner_profiles")
+        .select("business_name")
+        .eq("user_id", profile.id)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -47,7 +51,7 @@ export function ProfileForm({
     accountRole === "owner" ? "owner" : "student",
   );
   const [busy, setBusy] = useState(false);
-  const [institutionId, setInstitutionId] = useState(profile.institution_id ?? '');
+  const [institutionId, setInstitutionId] = useState(profile.institution_id ?? "");
   const [document, setDocument] = useState<File | null>(null);
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -188,7 +192,7 @@ export function ProfileForm({
                 name="institution"
                 required
                 value={institutionId}
-                onChange={e => setInstitutionId(e.target.value)}
+                onChange={(e) => setInstitutionId(e.target.value)}
               >
                 <option value="">Choose your institution</option>
                 {institutions.data?.map((i) => (
@@ -208,7 +212,11 @@ export function ProfileForm({
                 name={role === "student" ? "enrollment" : "business"}
                 required
                 key={`${role}-${owner.data?.business_name ?? ""}`}
-                defaultValue={role === "student" ? (profile.enrollment_number ?? "") : (owner.data?.business_name ?? "")}
+                defaultValue={
+                  role === "student"
+                    ? (profile.enrollment_number ?? "")
+                    : (owner.data?.business_name ?? "")
+                }
               />
             </div>
           </div>

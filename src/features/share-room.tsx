@@ -22,7 +22,8 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
         .from("room_sharing_posts")
         .select("*")
         .eq("user_id", user?.id ?? "")
-        .order("created_at", { ascending: false }).limit(100);
+        .order("created_at", { ascending: false })
+        .limit(100);
       if (error) throw error;
       return data;
     },

@@ -15,7 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AccountProvider } from "@/features/account";
 import { Header, Footer } from "@/components/campus/shell";
 import { Toaster } from "@/components/ui/sonner";
-import { registerOffline } from '@/lib/offline';
+import { registerOffline } from "@/lib/offline";
 
 function NotFoundComponent() {
   return (
@@ -133,7 +133,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  useEffect(() => { void registerOffline(); }, []);
+  useEffect(() => {
+    void registerOffline();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
