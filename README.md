@@ -10,6 +10,7 @@ Institution-centered student accommodation and roommate discovery, initially for
 bun install
 bun run dev
 bunx vitest run --maxWorkers=2
+bun src/test/backend.integration.ts # opt-in live backend tests with managed server credentials
 ```
 
 The Lovable preview runs the app automatically. Production deploys use the Publish action in the editor; saving code does not publish it.
@@ -50,7 +51,11 @@ The manifest supplies home-screen icons. `vite-plugin-pwa` generates `/sw.js`; o
 - Owner onboarding, pending property creation with an actual photo upload, and rent editing read back.
 - A non-admin cannot promote themselves, approve a listing, or self-verify.
 - Routing, all six matching weights, missing preferences and offline registration guards pass automated tests.
+- 126 live backend assertions passed across separate student, owner, institution-moderator and outsider accounts, including real CRUD, uploads, verification, requests, enquiry chats, messages, notifications, blocking, moderation and private-data denial.
+- Actual signed-in browser workflows passed for requests/acceptance, fresh realtime message delivery, notification read markers, property rent editing/readback and administrator approval; public approved photo signing and location/budget filtering also passed.
+- All generated QA accounts, records and uploads were removed. No invented production listings or discoverable students were seeded.
+- Complete surface-by-surface evidence and unverified items are recorded in `.lovable/backend-audit.md`.
 
 ## Remaining launch work
 
-The product is not yet certified production-ready. Confirm approved NMITD email domains and designate the first registered administrator before enabling institutional administration. No email domain is guessed or automatically trusted. Complete multi-account moderation, request acceptance, messaging/realtime delivery, confirmation email and password recovery end-to-end checks; validate published offline operation. Advanced recommendation/history analytics, per-room management, profile avatars, comprehensive rate limiting and additional discovery filters need further implementation. Empty production data is deliberately not filled with invented listings or students.
+The product is not yet certified production-ready. Confirm approved NMITD email domains and designate the first registered administrator for institutional launch. No email domain is guessed or automatically trusted. Confirmation-email delivery and password-recovery email/link round trips remain unverified; published offline validation awaits publication. Per-room persistence is tested, but no new room-inventory or avatar editor was added to the existing UI. Advanced recommendation/history analytics and comprehensive abuse/rate-limit coverage remain outside this backend audit. Empty production data is deliberately not filled with invented listings or students.
