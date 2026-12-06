@@ -4,19 +4,29 @@ import { Link } from "@tanstack/react-router";
 import { Heart, MapPin, BedDouble, House, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { CostBadge } from "@/components/campus/cost-calculator/CostBadge";
+import { usePropertyCosts } from "@/hooks/use-property-costs";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
 import { imageUrl } from "@/features/data";
+import type { PropertyCosts } from "@/lib/costCalculator";
 import type { Row } from "@/lib/campus";
 export function PropertyCard({
   property,
+  costs,
+  costsLoading,
 }: {
   property: Row<"properties"> & { property_images: { url: string }[] };
+  costs?: PropertyCosts | null;
+  costsLoading?: boolean;
 }) {
   const { user } = useAccount();
   const qc = useQueryClient();
   const [url, setUrl] = useState("");
   const [saved, setSaved] = useState(false);
+  const fallbackCostsQuery = usePropertyCosts(costs === undefined ? property.id : undefined);
+  const resolvedCosts = costs === undefined ? fallbackCostsQuery.data : costs;
+  const resolvedLoading = costs === undefined ? fallbackCostsQuery.isPending : Boolean(costsLoading);
   useEffect(() => {
     const first = property.property_images[0];
     setUrl("");
@@ -85,6 +95,7 @@ export function PropertyCard({
         <MapPin size={14} />
         {property.location}
       </p>
+      <CostBadge property={property} costs={resolvedCosts} loading={resolvedLoading} />
       <div className="property-price">
         ₹{property.rent.toLocaleString("en-IN")}
         <span>/ month</span>

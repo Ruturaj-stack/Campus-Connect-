@@ -2,8 +2,15 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { OwnerCostDetailsStep } from "@/components/campus/cost-calculator/OwnerCostDetailsStep";
+import {
+  toOwnerCostDefaults,
+  type OwnerCostDetailsValues,
+} from "@/components/campus/cost-calculator/ownerCostSchema";
+import { usePropertyCosts } from "@/hooks/use-property-costs";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
+import type { Json } from "@/integrations/supabase/types";
 import { errorMessage, propertyTypes, type Row } from "@/lib/campus";
 export function PropertyForm({
   profile,
@@ -15,11 +22,18 @@ export function PropertyForm({
   onDone: () => void;
 }) {
   const { user } = useAccount();
+  const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [baseSnapshot, setBaseSnapshot] = useState({
+    rent: existing?.rent ?? 0,
+    deposit: existing?.deposit ?? 0,
+    food: existing?.food ?? false,
+  });
   const savedId = useRef(existing?.id);
   const submitting = useRef(false);
   const qc = useQueryClient();
+  const existingCosts = usePropertyCosts(savedId.current);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!user || submitting.current) return;
@@ -98,9 +112,15 @@ export function PropertyForm({
         }
         added.push({ id: image.data.id, path });
       }
-      toast.success("Property submitted for review.");
-      await qc.invalidateQueries();
-      onDone();
+      setBaseSnapshot({
+        rent: values.rent,
+        deposit: values.deposit,
+        food: values.food,
+      });
+      setFiles([]);
+      await qc.invalidateQueries({ queryKey: ["owner-properties"] });
+      toast.success("Property details saved. Now add cost details.");
+      setStep(2);
     } catch (error) {
       if (added.length) await supabase.from("property_images").delete().in("id", added.map((image) => image.id));
       if (uploaded.length) await supabase.storage.from("property-photos").remove(uploaded);
@@ -111,9 +131,77 @@ export function PropertyForm({
       setBusy(false);
     }
   }
+
+  async function saveCosts(values: OwnerCostDetailsValues) {
+    if (!savedId.current || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("property_costs").upsert(
+        {
+          property_id: savedId.current,
+          monthly_rent: values.monthly_rent,
+          security_deposit: values.security_deposit,
+          deposit_refundable: values.deposit_refundable,
+          brokerage_fee: values.brokerage_fee,
+          maintenance_monthly: values.maintenance_monthly,
+          electricity_mode: values.electricity_mode,
+          electricity_fixed_monthly: values.electricity_fixed_monthly,
+          electricity_rate_per_unit: values.electricity_rate_per_unit,
+          ac_extra_monthly: values.ac_extra_monthly,
+          water_mode: values.water_mode,
+          water_monthly: values.water_monthly,
+          wifi_mode: values.wifi_mode,
+          wifi_monthly: values.wifi_monthly,
+          food_mode: values.food_mode,
+          food_plans: values.food_plans as unknown as Json,
+          laundry_mode: values.laundry_mode,
+          laundry_monthly: values.laundry_monthly,
+          cleaning_monthly: values.cleaning_monthly,
+          parking_monthly: values.parking_monthly,
+          distance_to_campus_km: values.distance_to_campus_km,
+          other_charges: values.other_charges as unknown as Json,
+          sharing_options: values.sharing_options as unknown as Json,
+        },
+        { onConflict: "property_id" },
+      );
+      if (error) throw error;
+      await qc.invalidateQueries();
+      toast.success("Property & cost details submitted for review.");
+      onDone();
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not save cost details."));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (step === 2) {
+    return (
+      <OwnerCostDetailsStep
+        key={existingCosts.data?.id ?? savedId.current ?? "new"}
+        defaultValues={toOwnerCostDefaults(
+          existingCosts.data,
+          baseSnapshot.rent,
+          baseSnapshot.deposit,
+          baseSnapshot.food,
+        )}
+        busy={busy}
+        onBack={() => setStep(1)}
+        onSubmitCosts={saveCosts}
+      />
+    );
+  }
+
   return (
     <form className="profile-form" onSubmit={submit}>
+      <span className="eyebrow">STEP 1 OF 2 · LISTING BASICS</span>
       <h2>{existing ? "Edit your property" : "Welcome someone’s next chapter."}</h2>
+      <div className="progress-track" aria-label="Step 1 of 2">
+        <span className="done" />
+        <span />
+      </div>
       <div className="form-row">
         <div>
           <label className="field-label" htmlFor="property-name">
@@ -271,7 +359,12 @@ export function PropertyForm({
       <p className="text-xs mt-3">
         New and edited listings require review before appearing publicly.
       </p>
-      <Button disabled={busy}>{busy ? "Saving…" : "Submit for review"}</Button>
+      <Button disabled={busy}>{busy ? "Saving…" : "Save & continue to cost details"}</Button>
+      {savedId.current && (
+        <Button type="button" variant="outline" disabled={busy} onClick={() => setStep(2)}>
+          Edit cost details
+        </Button>
+      )}
       <Button type="button" variant="ghost" disabled={busy} onClick={onDone}>
         Cancel
       </Button>

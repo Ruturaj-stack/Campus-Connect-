@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/campus/empty";
 import { PropertyCard } from "@/components/campus/property-card";
 import { propertiesOptions } from "@/features/data";
+import { usePropertiesCosts } from "@/hooks/use-property-costs";
 import { pageHead } from "@/lib/campus";
 export const Route = createFileRoute("/")({
   head: () =>
@@ -47,6 +48,8 @@ function Home() {
   const visible = listings.data
     ?.filter((p) => category === "All stays" || p.type === category)
     .slice(0, 3);
+  const visibleIds = useMemo(() => (visible ?? []).map((p) => p.id), [visible]);
+  const costsQuery = usePropertiesCosts(visibleIds);
   return (
     <main>
       <section className="hero">
@@ -208,7 +211,12 @@ function Home() {
         ) : visible?.length ? (
           <div className="property-grid">
             {visible.map((p) => (
-              <PropertyCard key={p.id} property={p} />
+              <PropertyCard
+                key={p.id}
+                property={p}
+                costs={costsQuery.data?.[p.id] ?? null}
+                costsLoading={costsQuery.isPending}
+              />
             ))}
           </div>
         ) : (

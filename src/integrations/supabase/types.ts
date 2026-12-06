@@ -273,6 +273,7 @@ export type Database = {
         Row: {
           academic_year: string | null
           avatar_url: string | null
+          calculator_preferences: Json
           course: string | null
           created_at: string
           enrollment_number: string | null
@@ -287,6 +288,7 @@ export type Database = {
         Insert: {
           academic_year?: string | null
           avatar_url?: string | null
+          calculator_preferences?: Json
           course?: string | null
           created_at?: string
           enrollment_number?: string | null
@@ -300,6 +302,7 @@ export type Database = {
         Update: {
           academic_year?: string | null
           avatar_url?: string | null
+          calculator_preferences?: Json
           course?: string | null
           created_at?: string
           enrollment_number?: string | null
@@ -404,6 +407,99 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      property_costs: {
+        Row: {
+          ac_extra_monthly: number
+          brokerage_fee: number
+          cleaning_monthly: number
+          deposit_refundable: boolean
+          distance_to_campus_km: number
+          electricity_fixed_monthly: number
+          electricity_mode: Database["public"]["Enums"]["electricity_mode"]
+          electricity_rate_per_unit: number
+          food_mode: Database["public"]["Enums"]["food_mode"]
+          food_plans: Json
+          id: string
+          laundry_mode: Database["public"]["Enums"]["laundry_mode"]
+          laundry_monthly: number
+          maintenance_monthly: number
+          monthly_rent: number
+          other_charges: Json
+          parking_monthly: number
+          property_id: string
+          security_deposit: number
+          sharing_options: Json
+          updated_at: string
+          water_mode: Database["public"]["Enums"]["water_mode"]
+          water_monthly: number
+          wifi_mode: Database["public"]["Enums"]["wifi_mode"]
+          wifi_monthly: number
+        }
+        ComputedFields: never
+        Insert: {
+          ac_extra_monthly?: number
+          brokerage_fee?: number
+          cleaning_monthly?: number
+          deposit_refundable?: boolean
+          distance_to_campus_km?: number
+          electricity_fixed_monthly?: number
+          electricity_mode?: Database["public"]["Enums"]["electricity_mode"]
+          electricity_rate_per_unit?: number
+          food_mode?: Database["public"]["Enums"]["food_mode"]
+          food_plans?: Json
+          id?: string
+          laundry_mode?: Database["public"]["Enums"]["laundry_mode"]
+          laundry_monthly?: number
+          maintenance_monthly?: number
+          monthly_rent?: number
+          other_charges?: Json
+          parking_monthly?: number
+          property_id: string
+          security_deposit?: number
+          sharing_options?: Json
+          updated_at?: string
+          water_mode?: Database["public"]["Enums"]["water_mode"]
+          water_monthly?: number
+          wifi_mode?: Database["public"]["Enums"]["wifi_mode"]
+          wifi_monthly?: number
+        }
+        Update: {
+          ac_extra_monthly?: number
+          brokerage_fee?: number
+          cleaning_monthly?: number
+          deposit_refundable?: boolean
+          distance_to_campus_km?: number
+          electricity_fixed_monthly?: number
+          electricity_mode?: Database["public"]["Enums"]["electricity_mode"]
+          electricity_rate_per_unit?: number
+          food_mode?: Database["public"]["Enums"]["food_mode"]
+          food_plans?: Json
+          id?: string
+          laundry_mode?: Database["public"]["Enums"]["laundry_mode"]
+          laundry_monthly?: number
+          maintenance_monthly?: number
+          monthly_rent?: number
+          other_charges?: Json
+          parking_monthly?: number
+          property_id?: string
+          security_deposit?: number
+          sharing_options?: Json
+          updated_at?: string
+          water_mode?: Database["public"]["Enums"]["water_mode"]
+          water_monthly?: number
+          wifi_mode?: Database["public"]["Enums"]["wifi_mode"]
+          wifi_monthly?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_costs_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
             referencedColumns: ["id"]
           },
         ]
@@ -936,6 +1032,11 @@ export type Database = {
     }
     Enums: {
       app_role: "student" | "owner" | "college_admin" | "super_admin"
+      electricity_mode: "included" | "fixed" | "per_unit" | "split_actual"
+      food_mode: "not_available" | "included" | "optional"
+      laundry_mode: "included" | "paid" | "self"
+      water_mode: "included" | "fixed"
+      wifi_mode: "included" | "fixed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1064,6 +1165,11 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["student", "owner", "college_admin", "super_admin"],
+      electricity_mode: ["included", "fixed", "per_unit", "split_actual"],
+      food_mode: ["not_available", "included", "optional"],
+      laundry_mode: ["included", "paid", "self"],
+      water_mode: ["included", "fixed"],
+      wifi_mode: ["included", "fixed"],
     },
   },
 } as const

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useRecordUpdates } from "@/hooks/use-record-updates";
+import { usePropertiesCosts } from "@/hooks/use-property-costs";
 import {
   LayoutDashboard,
   Search,
@@ -108,6 +109,8 @@ function Dashboard() {
       return data.map((d) => d.properties).filter((p) => p !== null);
     },
   });
+  const savedIds = useMemo(() => (saved.data ?? []).map((p) => p.id), [saved.data]);
+  const savedCosts = usePropertiesCosts(savedIds);
   if (details.isPending) return <div className="loading">Opening your space…</div>;
   if (details.isError || !details.data)
     return (
@@ -248,7 +251,12 @@ function Dashboard() {
             ) : saved.data?.length ? (
               <div className="property-grid">
                 {saved.data.map((p) => (
-                  <PropertyCard key={p.id} property={p} />
+                  <PropertyCard
+                    key={p.id}
+                    property={p}
+                    costs={savedCosts.data?.[p.id] ?? null}
+                    costsLoading={savedCosts.isPending}
+                  />
                 ))}
               </div>
             ) : (

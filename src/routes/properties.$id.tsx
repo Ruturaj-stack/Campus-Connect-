@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { MapPin, Flag, House } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ActualCostCalculator } from "@/components/campus/cost-calculator/ActualCostCalculator";
 import { supabase } from "@/integrations/supabase/client";
 import { imageUrl, propertyOptions } from "@/features/data";
 import { useAccount } from "@/features/account";
@@ -133,6 +134,7 @@ function Detail() {
           )}
         </aside>
       </div>
+      <ActualCostCalculator property={p} />
     </main>
   );
 }
