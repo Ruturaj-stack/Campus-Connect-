@@ -24,7 +24,6 @@ import { Empty } from "@/components/campus/empty";
 import { PropertyCard } from "@/components/campus/property-card";
 import { propertiesOptions } from "@/features/data";
 import { pageHead } from "@/lib/campus";
-import home from "@/assets/campus-home.asset.json";
 export const Route = createFileRoute("/")({
   head: () =>
     pageHead(
@@ -52,7 +51,7 @@ function Home() {
       <section className="hero">
         <img
           className="hero-image"
-          src={home.url}
+          src="/campus-home.jpg"
           alt="A sunlit, welcoming co-living apartment with a green sofa and study space"
         />
         <div className="container hero-content">
@@ -266,7 +265,7 @@ function Home() {
       <section className="container section roommate-band">
         <div className="roommate-art">
           <img
-            src={home.url}
+            src="/campus-home.jpg"
             alt="A shared living space for study, coffee and conversation"
             loading="lazy"
           />

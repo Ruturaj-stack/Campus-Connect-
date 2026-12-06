@@ -5,7 +5,6 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/campus";
-import home from "@/assets/campus-home.asset.json";
 export const Route = createFileRoute("/auth")({
   head: () =>
     pageHead(
@@ -69,7 +68,7 @@ function Auth() {
   return (
     <main className="auth-layout">
       <div className="auth-image">
-        <img src={home.url} alt="A welcoming apartment for your next chapter" />
+        <img src="/campus-home.jpg" alt="A welcoming apartment for your next chapter" />
         <div className="auth-image-text">
           <span className="hero-eyebrow">YOUR NEXT CHAPTER STARTS HERE</span>
           <h2>
