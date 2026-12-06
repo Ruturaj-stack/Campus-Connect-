@@ -14,12 +14,18 @@ npm test
 
 ## Environment
 
-Configure `.env` with your Supabase project credentials:
+Copy `.env.example` to `.env` and set your Supabase project credentials there. Vite does not load `.env.example` directly:
+
+```sh
+Copy-Item .env.example .env
+```
+
+The browser client needs the `VITE_`-prefixed URL and publishable key. The project ID is useful for tooling, but the client is initialized from the URL and publishable key.
 
 - Browser variables: `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
 - Server variables: `SUPABASE_PROJECT_ID`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 
-Keep `SUPABASE_SERVICE_ROLE_KEY` server-only; never expose it with a `VITE_` prefix.
+Keep `.env` local and `SUPABASE_SERVICE_ROLE_KEY` server-only; never expose it with a `VITE_` prefix.
 
 ## Database and storage
 
