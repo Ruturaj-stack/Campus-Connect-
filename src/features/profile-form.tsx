@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { institutionsOptions } from "@/features/data";
 import { useAccount } from "@/features/account";
-import type { Row } from "@/lib/campus";
+import { errorMessage, profileNextStep, type Row } from "@/lib/campus";
 export function ProfileForm({
   profile,
   onComplete,
@@ -53,15 +53,18 @@ export function ProfileForm({
   const [busy, setBusy] = useState(false);
   const [institutionId, setInstitutionId] = useState(profile.institution_id ?? "");
   const [document, setDocument] = useState<File | null>(null);
+  const selfManaged = accountRole === "student" || accountRole === "owner";
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || busy) return;
     if (step === 1) onStart?.();
     const f = new FormData(e.currentTarget);
     setBusy(true);
     try {
       if (step === 1) {
-        const institution = String(f.get("institution") ?? "");
+        const institution = selfManaged ? String(f.get("institution") ?? "") : profile.institution_id ?? "";
+        if (document && (document.size > 5 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(document.type)))
+          throw new Error("Choose a PDF, JPG or PNG smaller than 5 MB.");
         const { error } = await supabase
           .from("profiles")
           .update({
@@ -77,13 +80,13 @@ export function ProfileForm({
           const choice = await supabase.rpc("choose_account", { account: role });
           if (choice.error) throw choice.error;
         }
-        if (role === "owner") {
+        if (selfManaged && role === "owner") {
           const result = await supabase
             .from("owner_profiles")
             .upsert({ user_id: user.id, business_name: String(f.get("business") ?? "") });
           if (result.error) throw result.error;
         }
-        if (institution) {
+        if (selfManaged && institution) {
           let path: string | null = null;
           if (document) {
             if (
@@ -98,9 +101,12 @@ export function ProfileForm({
             if (upload.error) throw upload.error;
           }
           const request = await supabase.rpc("submit_verification", path ? { document: path } : {});
-          if (request.error) throw request.error;
+          if (request.error) {
+            if (path) await supabase.storage.from("verification-documents").remove([path]);
+            throw request.error;
+          }
         }
-        setStep(role === "owner" ? 3 : 2);
+        setStep(profileNextStep(accountRole, role));
       } else if (step === 2) {
         const min = Number(f.get("budget_min"));
         const max = Number(f.get("budget_max"));
@@ -130,7 +136,7 @@ export function ProfileForm({
       }
       await qc.invalidateQueries({ queryKey: ["account-details"] });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save your profile.");
+      toast.error(errorMessage(error, "Could not save your profile."));
     } finally {
       setBusy(false);
     }
@@ -190,7 +196,8 @@ export function ProfileForm({
                 className="field"
                 id="institution"
                 name="institution"
-                required
+                required={selfManaged}
+                disabled={!selfManaged}
                 value={institutionId}
                 onChange={(e) => setInstitutionId(e.target.value)}
               >
@@ -253,7 +260,7 @@ export function ProfileForm({
               </div>
             </div>
           )}
-          <label className="field-label" htmlFor="verification-file">
+          {selfManaged && <><label className="field-label" htmlFor="verification-file">
             Verification document (optional, private)
           </label>
           <input
@@ -266,7 +273,7 @@ export function ProfileForm({
           <p className="text-xs mt-3">
             Verification is reviewed by your institution. Your email and enrollment information stay
             private.
-          </p>
+          </p></>}
         </>
       ) : step === 2 ? (
         <>
@@ -410,8 +417,7 @@ export function ProfileForm({
           <Check className="mx-auto mb-4" />
           <h3>Your next chapter starts here.</h3>
           <p>
-            Your details are saved. Institution verification remains pending until an authorized
-            administrator reviews your submission.
+            {selfManaged ? "Your details are saved. Institution verification remains pending until an authorized administrator reviews your submission." : "Your profile details are saved."}
           </p>
         </div>
       )}

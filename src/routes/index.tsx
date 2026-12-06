@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(propertiesOptions),
 });
 function Home() {
+  const reducedMotion = useReducedMotion();
   const [category, setCategory] = useState("All stays");
   const [location, setLocation] = useState("");
   const [type, setType] = useState("");
@@ -56,9 +57,9 @@ function Home() {
         />
         <div className="container hero-content">
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: reducedMotion ? 0 : 0.6 }}
           >
             <div className="hero-eyebrow">A NEW CITY. A NEW CHAPTER. YOUR PEOPLE.</div>
             <h1>
@@ -246,10 +247,10 @@ function Home() {
             ].map((s, i) => (
               <motion.div
                 key={s.title}
-                initial={{ opacity: 0, y: 20 }}
+                initial={reducedMotion ? false : { opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: i * 0.1, duration: 0.5 }}
+                transition={{ delay: reducedMotion ? 0 : i * 0.1, duration: reducedMotion ? 0 : 0.5 }}
               >
                 <span className="step-number">0{i + 1}</span>
                 <div className="step-icon">

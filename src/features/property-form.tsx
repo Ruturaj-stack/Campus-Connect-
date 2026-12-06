@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
-import { propertyTypes, type Row } from "@/lib/campus";
+import { errorMessage, propertyTypes, type Row } from "@/lib/campus";
 export function PropertyForm({
   profile,
   existing,
@@ -17,13 +17,18 @@ export function PropertyForm({
   const { user } = useAccount();
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const savedId = useRef(existing?.id);
+  const submitting = useRef(false);
   const qc = useQueryClient();
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || submitting.current) return;
+    submitting.current = true;
     const f = new FormData(e.currentTarget);
     const get = (key: string) => String(f.get(key) ?? "");
     setBusy(true);
+    const added: { id: string; path: string }[] = [];
+    const uploaded: string[] = [];
     try {
       if (
         files.length > 8 ||
@@ -57,15 +62,21 @@ export function PropertyForm({
         longitude: get("longitude") ? Number(get("longitude")) : null,
         status: "pending",
       };
-      const result = existing
+      if (savedId.current) {
+        const current = await supabase.from("property_images").select("id", { count: "exact", head: true }).eq("property_id", savedId.current);
+        if (current.error) throw current.error;
+        if ((current.count ?? 0) + files.length > 8) throw new Error("A property can have at most 8 photos in total.");
+      }
+      const result = savedId.current
         ? await supabase
             .from("properties")
             .update(values)
-            .eq("id", existing.id)
+            .eq("id", savedId.current)
             .select("id")
             .single()
         : await supabase.from("properties").insert(values).select("id").single();
       if (result.error) throw result.error;
+      savedId.current = result.data.id;
       const current = await supabase
         .from("property_images")
         .select("id", { count: "exact", head: true })
@@ -77,20 +88,26 @@ export function PropertyForm({
         const path = `${user.id}/${result.data.id}/${crypto.randomUUID()}.${file.name.split(".").at(-1)}`;
         const upload = await supabase.storage.from("property-photos").upload(path, file);
         if (upload.error) throw upload.error;
+        uploaded.push(path);
         const image = await supabase
           .from("property_images")
-          .insert({ property_id: result.data.id, url: path });
+          .insert({ property_id: result.data.id, url: path, position: (current.count ?? 0) + added.length }).select("id").single();
         if (image.error) {
           await supabase.storage.from("property-photos").remove([path]);
           throw image.error;
         }
+        added.push({ id: image.data.id, path });
       }
       toast.success("Property submitted for review.");
       await qc.invalidateQueries();
       onDone();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save property.");
+      if (added.length) await supabase.from("property_images").delete().in("id", added.map((image) => image.id));
+      if (uploaded.length) await supabase.storage.from("property-photos").remove(uploaded);
+      await qc.invalidateQueries({ queryKey: ["owner-properties"] });
+      toast.error(errorMessage(error, "Could not save property."));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -255,7 +272,7 @@ export function PropertyForm({
         New and edited listings require review before appearing publicly.
       </p>
       <Button disabled={busy}>{busy ? "Saving…" : "Submit for review"}</Button>
-      <Button type="button" variant="ghost" onClick={onDone}>
+      <Button type="button" variant="ghost" disabled={busy} onClick={onDone}>
         Cancel
       </Button>
     </form>

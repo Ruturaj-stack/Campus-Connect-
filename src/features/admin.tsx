@@ -21,7 +21,7 @@ const tabs: { key: AdminTable; name: string }[] = [
   { key: "reports", name: "Reports" },
   { key: "audit_logs", name: "Audit logs" },
 ];
-export function Admin({ profile }: { profile: Row<"profiles"> }) {
+export function Admin({ profile, global = false }: { profile: Row<"profiles">; global?: boolean }) {
   const [table, setTable] = useState<AdminTable>("verification_requests");
   const [settings, setSettings] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,10 +35,10 @@ export function Admin({ profile }: { profile: Row<"profiles"> }) {
   });
   const institutions = useQuery(institutionsOptions);
   const query = useQuery({
-    queryKey: ["admin", table, profile.institution_id],
+    queryKey: ["admin", table, profile.institution_id, global],
     queryFn: async () => {
       let q = supabase.from(table).select("*").order("created_at", { ascending: false }).limit(100);
-      if (profile.institution_id) q = q.eq("institution_id", profile.institution_id);
+      if (!global && profile.institution_id) q = q.eq("institution_id", profile.institution_id);
       const { data, error } = await q;
       if (error) throw error;
       return data;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/campus/empty";
 import { useAccount } from "@/features/account";
 import { supabase } from "@/integrations/supabase/client";
-import type { Row } from "@/lib/campus";
+import { errorMessage, type Row } from "@/lib/campus";
 export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
   const { user } = useAccount();
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Row<"room_sharing_posts"> | null>(null);
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const submitting = useRef(false);
   const qc = useQueryClient();
   const posts = useQuery({
     queryKey: ["my-sharing", user?.id],
@@ -30,9 +31,11 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
   });
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     const f = new FormData(e.currentTarget);
+    const uploaded: string[] = [];
     try {
       const urls = [...(edit?.image_urls ?? [])];
       if (
@@ -48,6 +51,7 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
         const path = `${user.id}/sharing/${crypto.randomUUID()}`;
         const result = await supabase.storage.from("property-photos").upload(path, file);
         if (result.error) throw result.error;
+        uploaded.push(path);
         urls.push(path);
       }
       const values = {
@@ -78,8 +82,10 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
       setEdit(null);
       setFiles([]);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Unable to save room.");
+      if (uploaded.length) await supabase.storage.from("property-photos").remove(uploaded);
+      toast.error(errorMessage(e, "Unable to save room."));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -174,6 +180,7 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
         <Button
           variant="ghost"
           type="button"
+          disabled={busy}
           onClick={() => {
             setOpen(false);
             setEdit(null);

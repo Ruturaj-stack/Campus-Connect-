@@ -120,7 +120,7 @@ function Dashboard() {
     );
   const { profile, role } = details.data;
   const admin = role === "college_admin" || role === "super_admin";
-  const needsProfile = !profile.institution_id || onboarding;
+  const needsProfile = (!admin && !profile.institution_id) || onboarding;
   const nav = [
     { k: "overview", l: "Overview", i: LayoutDashboard },
     ...(role === "owner"
@@ -269,7 +269,7 @@ function Dashboard() {
         ) : tab === "enquiries" ? (
           <Enquiries />
         ) : tab === "admin" && admin ? (
-          <Admin profile={profile} />
+          <Admin profile={profile} global={role === "super_admin"} />
         ) : null}
       </section>
     </main>
