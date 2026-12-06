@@ -73,14 +73,30 @@ export const publishedPhotoUrl = createServerFn({ method: "POST" })
     if (!allowed) return "";
     // Privileged signing is needed because direct storage reads stay private.
     // Import only AFTER exact public publication and uploader authorization.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const signed = await supabaseAdmin.storage
-      .from("property-photos")
-      .createSignedUrl(data.path, 300);
-    if (signed.error || !signed.data) return "";
-    const browserUrl = new URL(signed.data.signedUrl);
-    const browserBase = new URL(import.meta.env["VITE_SUPABASE_URL"]);
-    browserUrl.protocol = browserBase.protocol;
-    browserUrl.host = browserBase.host;
-    return browserUrl.toString();
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const signed = await supabaseAdmin.storage
+        .from("property-photos")
+        .createSignedUrl(data.path, 300);
+      if (signed.error || !signed.data) {
+        if (signed.error) {
+          console.error(
+            "[photos] createSignedUrl failed (check SUPABASE_SERVICE_ROLE_KEY in .env):",
+            signed.error.message,
+          );
+        }
+        return "";
+      }
+      const browserUrl = new URL(signed.data.signedUrl);
+      const baseUrl = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
+      if (baseUrl) {
+        const browserBase = new URL(baseUrl);
+        browserUrl.protocol = browserBase.protocol;
+        browserUrl.host = browserBase.host;
+      }
+      return browserUrl.toString();
+    } catch (err) {
+      console.error("[photos] Server signing failed:", err);
+      return "";
+    }
   });

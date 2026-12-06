@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/campus/empty";
+import { appendSelectedPhotos, SelectedPhotoPreviews } from "@/components/campus/photo-gallery";
 import { useAccount } from "@/features/account";
 import { supabase } from "@/integrations/supabase/client";
 import { errorMessage, type Row } from "@/lib/campus";
@@ -166,7 +167,7 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
           defaultValue={edit?.facilities.join(", ") ?? ""}
         />
         <label className="field-label" htmlFor="share-photos">
-          Room photos
+          Room photos (up to 8 high-res JPG, PNG, or WebP)
         </label>
         <input
           className="field"
@@ -174,7 +175,16 @@ export function ShareRoom({ profile }: { profile: Row<"profiles"> }) {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           multiple
-          onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+          onChange={(e) => {
+            setFiles((prev) =>
+              appendSelectedPhotos(prev, e.target.files, edit?.image_urls.length ?? 0),
+            );
+            e.target.value = "";
+          }}
+        />
+        <SelectedPhotoPreviews
+          files={files}
+          onRemove={(idx) => setFiles((prev) => prev.filter((_, i) => i !== idx))}
         />
         <Button disabled={busy}>{busy ? "Saving…" : "Submit for review"}</Button>
         <Button

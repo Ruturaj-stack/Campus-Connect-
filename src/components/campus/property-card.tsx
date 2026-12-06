@@ -1,37 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Heart, MapPin, BedDouble, House, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CostBadge } from "@/components/campus/cost-calculator/CostBadge";
+import { CardPhotoCarousel } from "@/components/campus/photo-gallery";
 import { usePropertyCosts } from "@/hooks/use-property-costs";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
-import { imageUrl } from "@/features/data";
 import type { PropertyCosts } from "@/lib/costCalculator";
 import type { Row } from "@/lib/campus";
+
 export function PropertyCard({
   property,
   costs,
   costsLoading,
 }: {
-  property: Row<"properties"> & { property_images: { url: string }[] };
+  property: Row<"properties"> & { property_images: { url: string; position?: number }[] };
   costs?: PropertyCosts | null;
   costsLoading?: boolean;
 }) {
   const { user } = useAccount();
   const qc = useQueryClient();
-  const [url, setUrl] = useState("");
   const [saved, setSaved] = useState(false);
   const fallbackCostsQuery = usePropertyCosts(costs === undefined ? property.id : undefined);
   const resolvedCosts = costs === undefined ? fallbackCostsQuery.data : costs;
-  const resolvedLoading = costs === undefined ? fallbackCostsQuery.isPending : Boolean(costsLoading);
+  const resolvedLoading =
+    costs === undefined ? fallbackCostsQuery.isPending : Boolean(costsLoading);
+
+  const imagePaths = useMemo(
+    () =>
+      [...property.property_images]
+        .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+        .map((img) => img.url),
+    [property.property_images],
+  );
+
   useEffect(() => {
-    const first = property.property_images[0];
-    setUrl("");
     setSaved(false);
-    if (first) imageUrl(first.url).then(setUrl);
     if (user)
       supabase
         .from("saved_properties")
@@ -39,7 +46,8 @@ export function PropertyCard({
         .eq("user_id", user.id)
         .eq("property_id", property.id)
         .then(({ data }) => setSaved(Boolean(data?.length)));
-  }, [property, user]);
+  }, [property.id, user]);
+
   async function save() {
     if (!user) {
       toast("Sign in to save this home");
@@ -63,10 +71,11 @@ export function PropertyCard({
     await qc.invalidateQueries({ queryKey: ["stats"] });
     toast.success(saved ? "Removed from saved homes" : "Home saved");
   }
+
   return (
     <article className="property-card">
       <div className="property-photo">
-        {url ? <img src={url} alt={property.name} loading="lazy" /> : <House size={40} />}
+        <CardPhotoCarousel paths={imagePaths} alt={property.name} fallback={<House size={40} />} />
         <span className="property-type">{property.type}</span>
         <Button
           variant="secondary"

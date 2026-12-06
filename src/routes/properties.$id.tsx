@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { MapPin, Flag, House } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DetailPhotoGallery } from "@/components/campus/photo-gallery";
 import { ActualCostCalculator } from "@/components/campus/cost-calculator/ActualCostCalculator";
 import { supabase } from "@/integrations/supabase/client";
-import { imageUrl, propertyOptions } from "@/features/data";
+import { propertyOptions } from "@/features/data";
 import { useAccount } from "@/features/account";
 import { pageHead } from "@/lib/campus";
 export const Route = createFileRoute("/properties/$id")({
@@ -21,15 +22,18 @@ export const Route = createFileRoute("/properties/$id")({
 function Detail() {
   const { id } = Route.useParams();
   const { user } = useAccount();
-  const [urls, setUrls] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   // Bridge the server-prefetched loader data into the client cache so the
   // first hydration render matches the SSR HTML (avoids a loading flash).
   const loaderData = Route.useLoaderData();
   const q = useQuery({ ...propertyOptions(id), placeholderData: loaderData });
-  useEffect(() => {
-    if (q.data) Promise.all(q.data.property_images.map((i) => imageUrl(i.url))).then(setUrls);
-  }, [q.data]);
+  const imagePaths = useMemo(
+    () =>
+      [...(q.data?.property_images ?? [])]
+        .sort((a, b) => a.position - b.position)
+        .map((i) => i.url),
+    [q.data?.property_images],
+  );
   if (q.isPending) return <div className="loading">Loading this stay…</div>;
   if (q.isError) return <div className="container error-state">Unable to load this property.</div>;
   const p = q.data;
@@ -68,15 +72,7 @@ function Detail() {
   }
   return (
     <main className="container pt-8">
-      <div className="detail-gallery">
-        {urls.length ? (
-          urls.slice(0, 3).map((u) => <img key={u} src={u} alt={p.name} />)
-        ) : (
-          <div className="loading">
-            <House size={40} />
-          </div>
-        )}
-      </div>
+      <DetailPhotoGallery paths={imagePaths} alt={p.name} fallback={<House size={40} />} />
       <div className="detail-columns">
         <div>
           <span className="eyebrow">{p.type.toUpperCase()}</span>

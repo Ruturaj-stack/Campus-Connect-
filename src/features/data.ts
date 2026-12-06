@@ -26,9 +26,14 @@ export const institutionsOptions = queryOptions({
   },
 });
 export async function imageUrl(path: string) {
-  if (path.startsWith("https://")) return path;
-  const publicUrl = await publishedPhotoUrl({ data: { path } });
-  if (publicUrl) return publicUrl;
+  if (!path) return "";
+  if (path.startsWith("https://") || path.startsWith("http://")) return path;
+  try {
+    const publicUrl = await publishedPhotoUrl({ data: { path } });
+    if (publicUrl) return publicUrl;
+  } catch {
+    // Fall back to authenticated uploader/moderator signed URL
+  }
   const { data } = await supabase.storage.from("property-photos").createSignedUrl(path, 3600);
   return data?.signedUrl ?? "";
 }

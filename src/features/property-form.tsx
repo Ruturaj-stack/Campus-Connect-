@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { appendSelectedPhotos, SelectedPhotoPreviews } from "@/components/campus/photo-gallery";
 import { OwnerCostDetailsStep } from "@/components/campus/cost-calculator/OwnerCostDetailsStep";
 import {
   toOwnerCostDefaults,
@@ -77,9 +78,13 @@ export function PropertyForm({
         status: "pending",
       };
       if (savedId.current) {
-        const current = await supabase.from("property_images").select("id", { count: "exact", head: true }).eq("property_id", savedId.current);
+        const current = await supabase
+          .from("property_images")
+          .select("id", { count: "exact", head: true })
+          .eq("property_id", savedId.current);
         if (current.error) throw current.error;
-        if ((current.count ?? 0) + files.length > 8) throw new Error("A property can have at most 8 photos in total.");
+        if ((current.count ?? 0) + files.length > 8)
+          throw new Error("A property can have at most 8 photos in total.");
       }
       const result = savedId.current
         ? await supabase
@@ -105,7 +110,13 @@ export function PropertyForm({
         uploaded.push(path);
         const image = await supabase
           .from("property_images")
-          .insert({ property_id: result.data.id, url: path, position: (current.count ?? 0) + added.length }).select("id").single();
+          .insert({
+            property_id: result.data.id,
+            url: path,
+            position: (current.count ?? 0) + added.length,
+          })
+          .select("id")
+          .single();
         if (image.error) {
           await supabase.storage.from("property-photos").remove([path]);
           throw image.error;
@@ -122,7 +133,14 @@ export function PropertyForm({
       toast.success("Property details saved. Now add cost details.");
       setStep(2);
     } catch (error) {
-      if (added.length) await supabase.from("property_images").delete().in("id", added.map((image) => image.id));
+      if (added.length)
+        await supabase
+          .from("property_images")
+          .delete()
+          .in(
+            "id",
+            added.map((image) => image.id),
+          );
       if (uploaded.length) await supabase.storage.from("property-photos").remove(uploaded);
       await qc.invalidateQueries({ queryKey: ["owner-properties"] });
       toast.error(errorMessage(error, "Could not save property."));
@@ -346,7 +364,7 @@ export function PropertyForm({
         </div>
       </div>
       <label className="field-label" htmlFor="property-photos">
-        Property photos
+        Property photos (up to 8 high-res JPG, PNG, or WebP)
       </label>
       <input
         className="field"
@@ -354,7 +372,14 @@ export function PropertyForm({
         type="file"
         accept="image/jpeg,image/png,image/webp"
         multiple
-        onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+        onChange={(e) => {
+          setFiles((prev) => appendSelectedPhotos(prev, e.target.files));
+          e.target.value = "";
+        }}
+      />
+      <SelectedPhotoPreviews
+        files={files}
+        onRemove={(idx) => setFiles((prev) => prev.filter((_, i) => i !== idx))}
       />
       <p className="text-xs mt-3">
         New and edited listings require review before appearing publicly.

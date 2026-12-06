@@ -5,18 +5,13 @@ import { DoorOpen, Flag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/campus/empty";
+import { CardPhotoCarousel } from "@/components/campus/photo-gallery";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
-import { imageUrl } from "@/features/data";
 import type { Row } from "@/lib/campus";
 function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
   const { user } = useAccount();
-  const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const p = post.image_urls[0];
-    if (p) imageUrl(p).then(setUrl);
-  }, [post]);
   async function request() {
     if (!user) return;
     setBusy(true);
@@ -43,7 +38,11 @@ function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
   return (
     <article className="property-card">
       <div className="property-photo">
-        {url ? <img src={url} alt={`Shared room in ${post.location}`} /> : <DoorOpen size={38} />}
+        <CardPhotoCarousel
+          paths={post.image_urls}
+          alt={`Shared room in ${post.location}`}
+          fallback={<DoorOpen size={38} />}
+        />
         <span className="property-type">Student-shared space</span>
       </div>
       <div className="property-meta">
