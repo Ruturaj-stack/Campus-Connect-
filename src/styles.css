@@ -59,3 +59,4 @@
   .detail-gallery-stage{aspect-ratio:4/3}
   .gallery-thumb{flex:0 0 84px;height:56px}
 }
+.record>div,.record h3,.record p,.property-card h3,.property-card p,.detail-columns h1,.dashboard-top h1{min-width:0;overflow-wrap:anywhere}

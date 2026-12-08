@@ -85,6 +85,13 @@
       "when": 1796547000000,
       "tag": "0011_property_costs",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796718438464,
+      "tag": "0012_notify_enquiry_reply_once",
+      "breakpoints": true
     }
   ]
 }

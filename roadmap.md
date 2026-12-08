@@ -1,6 +1,9 @@
 # Production-readiness audit
 
-- [ ] Exercise live authentication, all four roles, database operations, and cross-account permissions.
-- [ ] Verify screens, buttons, forms, uploads, discovery, messaging, and moderation with real QA records.
-- [ ] Check routes, empty/error states, mobile layout, and reduced-motion behavior; fix verified defects.
-- [ ] Run regression tests, remove QA records, and document evidence and external launch blockers.
+- [x] Live roles, permissions, database operations (126 checks) and cross-account privacy.
+- [x] Screens, forms, routes, mobile layout, reduced motion; verified defects fixed.
+- [x] Regression tests run; QA records removed.
+- [ ] Email confirmation and password-recovery round trips (need a real inbox).
+- [ ] Approved NMITD email domains and first real administrator account.
+- [ ] Decide on shortening photo/document link lifetimes flagged by the deep scan.
+- [ ] Review teammates' new cost calculator and gallery changes (not covered by this audit).
