@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, PenLine, Pause, Play } from "lucide-react";
+import { Plus, Trash2, PenLine, Pause, Play, Building2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Empty } from "@/components/campus/empty";
 import { PropertyForm } from "@/features/property-form";
 import { supabase } from "@/integrations/supabase/client";
 import type { Row } from "@/lib/campus";
+
+const propertyStatus: Record<string, "success" | "warning" | "secondary" | "destructive"> = {
+  approved: "success",
+  pending: "warning",
+  inactive: "secondary",
+  rejected: "destructive",
+};
 export function OwnerProperties({ profile }: { profile: Row<"profiles"> }) {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Row<"properties"> | undefined>();
@@ -53,6 +61,7 @@ export function OwnerProperties({ profile }: { profile: Row<"profiles"> }) {
     <>
       <div className="section-header">
         <div>
+          <span className="eyebrow">Owner hub</span>
           <h2>Your properties.</h2>
           <p>Spaces for someone’s next chapter.</p>
         </div>
@@ -69,12 +78,19 @@ export function OwnerProperties({ profile }: { profile: Row<"profiles"> }) {
         <div className="record-list">
           {query.data.map((p) => (
             <div className="record" key={p.id}>
-              <div>
-                <h3>{p.name}</h3>
-                <p>
-                  {p.location} · ₹{p.rent.toLocaleString("en-IN")} · {p.available_beds} beds ·{" "}
-                  {p.status}
-                </p>
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-surface-2 text-[var(--primary-strong)]">
+                  <Building2 className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="flex flex-wrap items-center gap-2">
+                    {p.name}
+                    <Badge variant={propertyStatus[p.status] ?? "secondary"}>{p.status}</Badge>
+                  </h3>
+                  <p>
+                    {p.location} · ₹{p.rent.toLocaleString("en-IN")} · {p.available_beds} beds
+                  </p>
+                </div>
               </div>
               <div className="record-actions">
                 <Button
@@ -136,7 +152,13 @@ export function Enquiries() {
   });
   return (
     <>
-      <h2 className="section-title">Property enquiries.</h2>
+      <div className="mb-5">
+        <span className="eyebrow">Interest in your stays</span>
+        <h2 className="section-title">Property enquiries.</h2>
+        <p className="text-sm text-muted-foreground">
+          Students who reached out about your listings. Open a conversation to answer them.
+        </p>
+      </div>
       {query.isPending ? (
         <div className="loading">Loading enquiries…</div>
       ) : query.isError ? (
@@ -145,12 +167,26 @@ export function Enquiries() {
         <div className="record-list">
           {query.data.map((e) => (
             <div className="record" key={e.id}>
-              <div>
-                <h3>{e.properties?.name ?? "Property enquiry"}</h3>
-                <p>{e.message}</p>
-                <p>
-                  {new Date(e.created_at).toLocaleDateString()} · {e.status}
-                </p>
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-surface-2 text-[var(--primary-strong)]">
+                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="flex flex-wrap items-center gap-2">
+                    {e.properties?.name ?? "Property enquiry"}
+                    <Badge variant={e.status === "open" ? "warning" : "secondary"}>
+                      {e.status}
+                    </Badge>
+                  </h3>
+                  <p>{e.message}</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {new Date(e.created_at).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
               </div>
               <Button
                 variant="outline"

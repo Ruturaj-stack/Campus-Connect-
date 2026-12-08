@@ -73,7 +73,14 @@ export function Messages() {
   }
   return (
     <>
-      <h2 className="section-title">Your conversations.</h2>
+      <div className="mb-5">
+        <span className="eyebrow">Private & secure</span>
+        <h2 className="section-title">Your conversations.</h2>
+        <p className="text-sm text-muted-foreground">
+          Chat with accepted roommates and owners. Your contact details stay yours until you share
+          them.
+        </p>
+      </div>
       {conversations.isPending ? (
         <div className="loading">Loading conversations…</div>
       ) : conversations.isError ? (
@@ -100,10 +107,15 @@ export function Messages() {
           </div>
           <div className="chat-panel">
             {!cid ? (
-              <p>Select a conversation.</p>
+              <p className="text-sm text-muted-foreground">
+                Select a conversation to see messages.
+              </p>
             ) : (
               <>
                 <div className="chat-messages">
+                  {messages.isPending ? (
+                    <p className="text-sm text-muted-foreground">Loading messages…</p>
+                  ) : null}
                   {messages.data?.map((m) => (
                     <div
                       key={m.id}

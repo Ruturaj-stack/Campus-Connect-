@@ -1,6 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import tailwindcss from "@tailwindcss/vite";
-import tsConfigPaths from "vite-tsconfig-paths";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -24,7 +23,6 @@ export default defineConfig(async ({ command }) => {
   const plugins = [
     serverEnvPlugin(),
     tailwindcss(),
-    tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tanstackStart({
       server: { entry: "server" },
       importProtection: {
@@ -89,8 +87,10 @@ export default defineConfig(async ({ command }) => {
     server: {
       host: "::",
       port: 8080,
+      strictPort: true,
     },
     resolve: {
+      tsconfigPaths: true,
       dedupe: [
         "react",
         "react-dom",

@@ -240,16 +240,23 @@ export function createFallbackPropertyCosts(property: {
 }
 
 function clampDuration(months: number): number {
-  const rounded = Math.round(toNonNegativeNumber(months, DEFAULT_CALCULATOR_INPUTS.stayDurationMonths));
+  const rounded = Math.round(
+    toNonNegativeNumber(months, DEFAULT_CALCULATOR_INPUTS.stayDurationMonths),
+  );
   return Math.min(STAY_DURATION_RANGE.max, Math.max(STAY_DURATION_RANGE.min, rounded));
 }
 
 function clampCommuteDays(days: number): number {
-  const rounded = Math.round(toNonNegativeNumber(days, DEFAULT_CALCULATOR_INPUTS.commuteDaysPerMonth));
+  const rounded = Math.round(
+    toNonNegativeNumber(days, DEFAULT_CALCULATOR_INPUTS.commuteDaysPerMonth),
+  );
   return Math.min(COMMUTE_DAYS_RANGE.max, Math.max(COMMUTE_DAYS_RANGE.min, rounded));
 }
 
-function resolveSharingRent(costs: PropertyCosts, sharingType: SharingType | "" | undefined): {
+function resolveSharingRent(
+  costs: PropertyCosts,
+  sharingType: SharingType | "" | undefined,
+): {
   rent: number;
   note: string;
 } {
@@ -560,9 +567,7 @@ export function calculateActualCost(
       key: "security_deposit",
       label: "Security deposit (non-refundable)",
       amount: depositAmount,
-      note: inputs.includeDepositAsCost
-        ? "Counted toward total stay cost"
-        : "Excluded by toggle",
+      note: inputs.includeDepositAsCost ? "Counted toward total stay cost" : "Excluded by toggle",
       countedInTotal: Boolean(inputs.includeDepositAsCost),
     });
   }
@@ -599,8 +604,7 @@ export function calculateActualCost(
   const effectiveMonthlyCost = Math.round(totalForStay / duration);
   const listedRent = rentInfo.rent;
   const hiddenCostGap = effectiveMonthlyCost - listedRent;
-  const hiddenCostGapPercent =
-    listedRent > 0 ? Math.round((hiddenCostGap / listedRent) * 100) : 0;
+  const hiddenCostGapPercent = listedRent > 0 ? Math.round((hiddenCostGap / listedRent) * 100) : 0;
 
   return {
     listedRent,

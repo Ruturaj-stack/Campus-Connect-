@@ -55,14 +55,16 @@ export function CalculatorControls({ costs, inputs, onChange }: CalculatorContro
     return () => clearTimeout(timer);
   }, [sliderDuration, inputs.stayDurationMonths, onChange]);
 
-  const showOccupants =
-    costs.electricity_mode === "split_actual" || costs.wifi_mode === "fixed";
+  const showOccupants = costs.electricity_mode === "split_actual" || costs.wifi_mode === "fixed";
 
   return (
     <div className="space-y-5">
       {costs.sharing_options.length > 0 && (
         <div className="space-y-2">
-          <Label id="sharing-type-label" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Label
+            id="sharing-type-label"
+            className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
             Room sharing option
           </Label>
           <Tabs
@@ -90,7 +92,10 @@ export function CalculatorControls({ costs, inputs, onChange }: CalculatorContro
 
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="stay-duration-slider" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Label
+            htmlFor="stay-duration-slider"
+            className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
             Stay duration
           </Label>
           <span className="text-sm font-semibold text-foreground tabular-nums">
@@ -118,7 +123,10 @@ export function CalculatorControls({ costs, inputs, onChange }: CalculatorContro
 
       {costs.food_mode === "optional" && costs.food_plans.length > 0 && (
         <div className="space-y-2">
-          <Label htmlFor="food-plan-select" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Label
+            htmlFor="food-plan-select"
+            className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
             Meal / Tiffin plan
           </Label>
           <Select
@@ -142,7 +150,10 @@ export function CalculatorControls({ costs, inputs, onChange }: CalculatorContro
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <Label id="commute-mode-label" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Label
+            id="commute-mode-label"
+            className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
             Daily commute to campus ({costs.distance_to_campus_km} km)
           </Label>
         </div>
@@ -200,7 +211,10 @@ export function CalculatorControls({ costs, inputs, onChange }: CalculatorContro
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="ac-usage-select" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Label
+            htmlFor="ac-usage-select"
+            className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
             AC usage
           </Label>
           <Select
@@ -222,7 +236,10 @@ export function CalculatorControls({ costs, inputs, onChange }: CalculatorContro
 
         {costs.electricity_mode === "per_unit" && (
           <div className="space-y-2">
-            <Label htmlFor="monthly-units-input" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <Label
+              htmlFor="monthly-units-input"
+              className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
               Base units / month (excl. AC)
             </Label>
             <Input
@@ -240,7 +257,10 @@ export function CalculatorControls({ costs, inputs, onChange }: CalculatorContro
 
         {showOccupants && (
           <div className="space-y-2">
-            <Label htmlFor="occupants-input" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <Label
+              htmlFor="occupants-input"
+              className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
               Occupants sharing bills
             </Label>
             <Input

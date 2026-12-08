@@ -15,6 +15,8 @@ describe("Role-specific profile flow", () => {
     expect(profileNextStep("owner", "owner")).toBe(3);
   });
   it("shows validation failures returned as structured backend errors", () => {
-    expect(errorMessage({ message: "Invalid shared room details" }, "Unable to save room.")).toBe("Invalid shared room details");
+    expect(errorMessage({ message: "Invalid shared room details" }, "Unable to save room.")).toBe(
+      "Invalid shared room details",
+    );
   });
 });

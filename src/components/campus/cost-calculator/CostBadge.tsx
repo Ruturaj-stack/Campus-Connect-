@@ -54,9 +54,7 @@ export function CostBadge({ property, costs, loading = false }: CostBadgeProps) 
             </span>
             <span className="inline-flex items-center gap-1 shrink-0 text-[11px] text-muted-foreground">
               {result.hiddenCostGap > 0 && (
-                <span className="text-primary font-medium">
-                  +{result.hiddenCostGapPercent}%
-                </span>
+                <span className="text-primary font-medium">+{result.hiddenCostGapPercent}%</span>
               )}
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
@@ -71,9 +69,14 @@ export function CostBadge({ property, costs, loading = false }: CostBadgeProps) 
                   Based on {result.stayDurationMonths}-month stay & your defaults
                 </p>
               </div>
-              <Badge variant={result.hiddenCostGap > 0 ? "secondary" : "outline"} className="shrink-0">
+              <Badge
+                variant={result.hiddenCostGap > 0 ? "secondary" : "outline"}
+                className="shrink-0"
+              >
                 <TrendingUp className="h-3 w-3 mr-1" aria-hidden="true" />
-                {result.hiddenCostGap >= 0 ? `+${formatINR(result.hiddenCostGap)}` : formatINR(result.hiddenCostGap)}
+                {result.hiddenCostGap >= 0
+                  ? `+${formatINR(result.hiddenCostGap)}`
+                  : formatINR(result.hiddenCostGap)}
               </Badge>
             </div>
 
@@ -100,7 +103,9 @@ export function CostBadge({ property, costs, loading = false }: CostBadgeProps) 
             {result.lockedInDeposit > 0 && (
               <div className="flex items-center justify-between border-t pt-2 text-[11px] text-muted-foreground">
                 <span>Refundable deposit (locked-in)</span>
-                <span className="font-medium text-foreground">{formatINR(result.lockedInDeposit)}</span>
+                <span className="font-medium text-foreground">
+                  {formatINR(result.lockedInDeposit)}
+                </span>
               </div>
             )}
 

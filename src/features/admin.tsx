@@ -2,10 +2,22 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { Empty } from "@/components/campus/empty";
 import { imageUrl, institutionsOptions } from "@/features/data";
 import type { Row } from "@/lib/campus";
+
+const statusVariant: Record<string, "success" | "warning" | "secondary" | "destructive"> = {
+  approved: "success",
+  pending: "warning",
+  open: "warning",
+  inactive: "secondary",
+  rejected: "destructive",
+  resolved: "success",
+  suspended: "destructive",
+  verified: "success",
+};
 type AdminTable =
   | "verification_requests"
   | "properties"
@@ -69,7 +81,7 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
         .eq("property_id", item.id);
       paths = data?.map((i) => i.url) ?? [];
     }
-    const urls = await Promise.all(paths.map(imageUrl));
+    const urls = await Promise.all(paths.map((path) => imageUrl(path)));
     if (!urls.some(Boolean)) {
       toast("No photos were attached to this submission.");
       return;
@@ -84,7 +96,15 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
       : "–";
   return (
     <>
-      <h2 className="section-title">Your institution’s community.</h2>
+      <div className="mb-5">
+        <span className="eyebrow">
+          {global ? "Platform moderation" : "Institution control room"}
+        </span>
+        <h2 className="section-title">Your institution’s community.</h2>
+        <p className="text-sm text-muted-foreground">
+          Review verification requests, listings and reports in one place.
+        </p>
+      </div>
       {counts.isError ? (
         <p className="error-state">Unable to load community counts.</p>
       ) : (
@@ -190,9 +210,18 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
             return (
               <div className="record" key={item.id}>
                 <div>
-                  <h3>{title || "Institution record"}</h3>
-                  <p>
-                    {status ?? ""} · {new Date(item.created_at).toLocaleDateString()}
+                  <h3 className="flex flex-wrap items-center gap-2">
+                    {title || "Institution record"}
+                    {status ? (
+                      <Badge variant={statusVariant[status] ?? "secondary"}>{status}</Badge>
+                    ) : null}
+                  </h3>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {new Date(item.created_at).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
                   </p>
                   {"description" in item && <p>{item.description}</p>}
                   {"enrollment_number" in item && (

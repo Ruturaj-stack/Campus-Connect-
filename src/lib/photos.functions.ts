@@ -8,7 +8,14 @@ import { isPublishedPhoto, parsePhotoPath } from "./photo-access";
 // Public capability issuance: only an exact photo published by its own uploader
 // is eligible. Ordinary listing reads use anon RLS, never the privileged client.
 export const publishedPhotoUrl = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ path: z.string().max(512) }).strict())
+  .validator(
+    z
+      .object({
+        path: z.string().max(512),
+        variant: z.enum(["full", "thumbnail"]).default("full"),
+      })
+      .strict(),
+  )
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
     const parsed = parsePhotoPath(data.path);
@@ -77,7 +84,7 @@ export const publishedPhotoUrl = createServerFn({ method: "POST" })
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const signed = await supabaseAdmin.storage
         .from("property-photos")
-        .createSignedUrl(data.path, 300);
+        .createSignedUrl(data.variant === "thumbnail" ? `${data.path}.thumb.webp` : data.path, 300);
       if (signed.error || !signed.data) {
         if (signed.error) {
           console.error(

@@ -10,12 +10,14 @@ export const filteredPropertiesOptions = (filter: DiscoveryFilter = {}) =>
   queryOptions({
     queryKey: ["properties", filter],
     queryFn: () => discoverProperties({ data: filter }),
+    staleTime: 5 * 60 * 1000,
   });
 export const propertiesOptions = filteredPropertiesOptions();
 export const propertyOptions = (id: string) =>
   queryOptions({
     queryKey: ["property", id],
     queryFn: () => getPublicProperty({ data: { id } }),
+    staleTime: 5 * 60 * 1000,
   });
 export const institutionsOptions = queryOptions({
   queryKey: ["institutions"],
@@ -25,15 +27,18 @@ export const institutionsOptions = queryOptions({
     return data;
   },
 });
-export async function imageUrl(path: string) {
+export async function imageUrl(path: string, thumbnail = false) {
   if (!path) return "";
   if (path.startsWith("https://") || path.startsWith("http://")) return path;
   try {
-    const publicUrl = await publishedPhotoUrl({ data: { path } });
+    const publicUrl = await publishedPhotoUrl({
+      data: { path, variant: thumbnail ? "thumbnail" : "full" },
+    });
     if (publicUrl) return publicUrl;
   } catch {
-    // Fall back to authenticated uploader/moderator signed URL
+    // Fall back to the authenticated uploader or moderator signed URL.
   }
-  const { data } = await supabase.storage.from("property-photos").createSignedUrl(path, 3600);
+  const target = thumbnail ? `${path}.thumb.webp` : path;
+  const { data } = await supabase.storage.from("property-photos").createSignedUrl(target, 3600);
   return data?.signedUrl ?? "";
 }

@@ -129,7 +129,12 @@ export function useCalculatorPreferences() {
       }
       if (!data?.calculator_preferences) return null;
       const raw = data.calculator_preferences;
-      if (typeof raw === "object" && raw !== null && !Array.isArray(raw) && Object.keys(raw).length === 0) {
+      if (
+        typeof raw === "object" &&
+        raw !== null &&
+        !Array.isArray(raw) &&
+        Object.keys(raw).length === 0
+      ) {
         return null;
       }
       return sanitizePreferences(raw);
@@ -158,7 +163,7 @@ export function useCalculatorPreferences() {
           syncTimer.current = setTimeout(() => {
             void supabase
               .from("profiles")
-              .update({ calculator_preferences: next as unknown as Json })
+              .update({ calculator_preferences: next as unknown as NonNullable<Json> })
               .eq("id", user.id)
               .then(({ error }) => {
                 if (!error) {

@@ -9,29 +9,48 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Compass, Home, RotateCcw } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { AccountProvider } from "@/features/account";
+import { ThemeProvider } from "@/features/theme";
 import { Header, Footer } from "@/components/campus/shell";
+import { CompareBar } from "@/components/campus/compare-bar";
 import { Toaster } from "@/components/ui/sonner";
 import { registerOffline } from "@/lib/offline";
+import { NotFoundIllustration } from "@/components/campus/illustrations";
+import { Button } from "@/components/ui/button";
+
+const storageOrigin = import.meta.env["VITE_SUPABASE_URL"]
+  ? new URL(import.meta.env["VITE_SUPABASE_URL"]).origin
+  : "";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+    <div className="relative flex min-h-[70vh] items-center justify-center px-4 py-20">
+      <div className="mx-auto max-w-lg text-center">
+        <NotFoundIllustration className="mx-auto mb-6 w-full max-w-sm text-[var(--text)]" />
+        <span className="eyebrow justify-center">Lost between lectures</span>
+        <h1 className="mt-3 text-3xl font-bold tracking-[-0.01em] sm:text-4xl">
+          This page moved out
+        </h1>
+        <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
+          This page took a wrong turn. No broker involved, still confusing. Let&apos;s get you back
+          somewhere useful.
         </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Button asChild size="lg">
+            <Link to="/">
+              <Home className="h-4 w-4" />
+              Back to home
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link to="/explore">
+              <Compass className="h-4 w-4" />
+              Browse stays
+            </Link>
+          </Button>
         </div>
       </div>
     </div>
@@ -43,30 +62,31 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+    <div className="flex min-h-[70vh] items-center justify-center px-4 py-20">
+      <div className="mx-auto max-w-lg text-center">
+        <span className="empty-icon mb-5">
+          <RotateCcw className="h-6 w-6" />
+        </span>
+        <h1 className="text-2xl font-bold tracking-[-0.01em] sm:text-3xl">
+          Something interrupted the page
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+        <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
+          That&apos;s on us. Give it another try — if it keeps happening, head home and we&apos;ll
+          start fresh.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Button
+            size="lg"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <a href="/">Go home</a>
+          </Button>
         </div>
       </div>
     </div>
@@ -79,7 +99,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#173F35" },
+      { name: "theme-color", content: "#F4FAF8" },
+      { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#0C1B1C" },
       { title: "CampusConnect — Find your space. Find your people." },
       {
         name: "description",
@@ -99,10 +120,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icon-192.png" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;450;500;550;600;650;700;750;800&display=swap",
-      },
+      ...(storageOrigin
+        ? [{ rel: "preconnect", href: storageOrigin, crossOrigin: "anonymous" as const }]
+        : []),
     ],
   }),
   shellComponent: RootShell,
@@ -112,10 +132,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // Light is the default; system preference is applied before hydration to avoid flash.
+  const themeScript = `(() => { try {
+    const k = 'campusconnect-theme';
+    const stored = localStorage.getItem(k);
+    const sys = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const resolved = stored === 'dark' || stored === 'light' ? stored : sys;
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
+    document.documentElement.style.colorScheme = resolved;
+  } catch {} })();`;
+
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
         {children}
@@ -133,12 +164,17 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AccountProvider>
-        <Header />
-        <Outlet />
-        <Footer />
-        <Toaster />
-      </AccountProvider>
+      <ThemeProvider>
+        <AccountProvider>
+          <Header />
+          <main id="main-content" className="min-h-[60vh]">
+            <Outlet />
+          </main>
+          <Footer />
+          <CompareBar />
+          <Toaster />
+        </AccountProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

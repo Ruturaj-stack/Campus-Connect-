@@ -62,8 +62,14 @@ export function ProfileForm({
     setBusy(true);
     try {
       if (step === 1) {
-        const institution = selfManaged ? String(f.get("institution") ?? "") : profile.institution_id ?? "";
-        if (document && (document.size > 5 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(document.type)))
+        const institution = selfManaged
+          ? String(f.get("institution") ?? "")
+          : (profile.institution_id ?? "");
+        if (
+          document &&
+          (document.size > 5 * 1024 * 1024 ||
+            !["application/pdf", "image/jpeg", "image/png"].includes(document.type))
+        )
           throw new Error("Choose a PDF, JPG or PNG smaller than 5 MB.");
         const { error } = await supabase
           .from("profiles")
@@ -152,11 +158,23 @@ export function ProfileForm({
             ? "What feels like home?"
             : "You’re on your way."}
       </h2>
-      <div className="progress-track" aria-label={`Step ${step} of 3`}>
-        {[1, 2, 3].map((s) => (
-          <span key={s} className={s <= step ? "done" : ""} />
+      <ol className="stepper" aria-label={`Step ${step} of 3`}>
+        {[
+          { n: 1, label: "About you", hint: "Name and institution" },
+          { n: 2, label: "Preferences", hint: "How you like to live" },
+          { n: 3, label: "Done", hint: "Start connecting" },
+        ].map((item) => (
+          <li key={item.n} className={item.n === step ? "active" : item.n < step ? "done" : ""}>
+            <span className="stepper-dot" aria-hidden="true">
+              {item.n < step ? <Check className="h-3 w-3" /> : item.n}
+            </span>
+            <span className="stepper-text">
+              <strong>{item.label}</strong>
+              <small>{item.hint}</small>
+            </span>
+          </li>
         ))}
-      </div>
+      </ol>
       {step === 1 ? (
         <>
           {(accountRole === "student" || accountRole === "owner") && (
@@ -260,20 +278,24 @@ export function ProfileForm({
               </div>
             </div>
           )}
-          {selfManaged && <><label className="field-label" htmlFor="verification-file">
-            Verification document (optional, private)
-          </label>
-          <input
-            className="field"
-            id="verification-file"
-            type="file"
-            accept="application/pdf,image/jpeg,image/png"
-            onChange={(e) => setDocument(e.target.files?.[0] ?? null)}
-          />
-          <p className="text-xs mt-3">
-            Verification is reviewed by your institution. Your email and enrollment information stay
-            private.
-          </p></>}
+          {selfManaged && (
+            <div className="mt-5 rounded-[16px] border border-dashed border-border bg-surface p-4">
+              <label className="field-label mt-0" htmlFor="verification-file">
+                Verification document (optional, private)
+              </label>
+              <input
+                className="field"
+                id="verification-file"
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                onChange={(e) => setDocument(e.target.files?.[0] ?? null)}
+              />
+              <p className="mt-2 text-xs text-muted-foreground">
+                Verification is reviewed by your institution. Your email and enrolment information
+                stay private. PDF, JPG or PNG up to 5 MB.
+              </p>
+            </div>
+          )}
         </>
       ) : step === 2 ? (
         <>
@@ -417,7 +439,9 @@ export function ProfileForm({
           <Check className="mx-auto mb-4" />
           <h3>Your next chapter starts here.</h3>
           <p>
-            {selfManaged ? "Your details are saved. Institution verification remains pending until an authorized administrator reviews your submission." : "Your profile details are saved."}
+            {selfManaged
+              ? "Your details are saved. Institution verification remains pending until an authorized administrator reviews your submission."
+              : "Your profile details are saved."}
           </p>
         </div>
       )}

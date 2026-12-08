@@ -69,10 +69,7 @@ export function usePropertyCosts(propertyId: string | undefined) {
 
 export function usePropertiesCosts(ids: string[]) {
   const qc = useQueryClient();
-  const sortedIds = useMemo(
-    () => Array.from(new Set(ids.filter(Boolean))).sort(),
-    [ids],
-  );
+  const sortedIds = useMemo(() => Array.from(new Set(ids.filter(Boolean))).sort(), [ids]);
   const idsKey = sortedIds.join(",");
 
   useEffect(() => {

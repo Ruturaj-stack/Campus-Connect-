@@ -1,26 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  Check,
-  Copy,
-  Flag,
-  Lock,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { AlertTriangle, Check, Copy, Flag, Lock, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -34,10 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
 import { useCostCalculator } from "@/hooks/use-cost-calculator";
 import { usePropertiesCosts, usePropertyCosts } from "@/hooks/use-property-costs";
-import {
-  calculateActualCost,
-  createFallbackPropertyCosts,
-} from "@/lib/costCalculator";
+import { calculateActualCost, createFallbackPropertyCosts } from "@/lib/costCalculator";
 import { formatINR } from "@/lib/costConfig";
 import { errorMessage } from "@/lib/campus";
 import { CalculatorControls } from "./CalculatorControls";
@@ -82,24 +65,18 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
       if (error) throw error;
       return (data ?? [])
         .map((row) => row.properties)
-        .filter(
-          (p): p is NonNullable<typeof p> => p !== null && p.id !== property.id,
-        );
+        .filter((p): p is NonNullable<typeof p> => p !== null && p.id !== property.id);
     },
   });
 
-  const savedIds = useMemo(
-    () => (savedQuery.data ?? []).map((p) => p.id),
-    [savedQuery.data],
-  );
+  const savedIds = useMemo(() => (savedQuery.data ?? []).map((p) => p.id), [savedQuery.data]);
   const savedCostsQuery = usePropertiesCosts(savedIds);
 
   const comparisons = useMemo(() => {
     const list = savedQuery.data ?? [];
     const costMap = savedCostsQuery.data ?? {};
     return list.map((savedProp) => {
-      const propCosts =
-        costMap[savedProp.id] ?? createFallbackPropertyCosts(savedProp);
+      const propCosts = costMap[savedProp.id] ?? createFallbackPropertyCosts(savedProp);
       const propResult = calculateActualCost(propCosts, inputs);
       return {
         property: savedProp,
@@ -149,7 +126,8 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
         reporter_id: user.id,
         property_id: property.id,
         institution_id: property.institution_id,
-        reason: "Missing or incomplete actual cost breakdown (utilities, deposit terms, or extra charges).",
+        reason:
+          "Missing or incomplete actual cost breakdown (utilities, deposit terms, or extra charges).",
       });
       if (error) throw error;
       setFlagged(true);
@@ -203,7 +181,7 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <span className="eyebrow">TRANSPARENT LIVING COSTS</span>
-          <h2 id="calculator-heading" className="text-2xl sm:text-3xl font-medium mt-1">
+          <h2 id="calculator-heading" className="mt-1 text-2xl font-bold sm:text-3xl">
             Actual Cost Calculator
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
@@ -349,7 +327,7 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
 
               <div className="md:col-span-7 space-y-4">
                 <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                  <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     Monthly recurring breakdown
                   </h3>
                   <div className="divide-y divide-border">
@@ -368,7 +346,7 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
 
                 {result.oneTimeCosts.length > 0 && (
                   <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                    <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       One-time &amp; move-in costs
                     </h3>
                     <div className="divide-y divide-border">

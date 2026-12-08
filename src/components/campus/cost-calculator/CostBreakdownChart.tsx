@@ -1,6 +1,11 @@
 import { useMemo } from "react";
 import { Cell, Pie, PieChart } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 import type { CostBreakdownItem } from "@/lib/costCalculator";
 import { formatINR } from "@/lib/costConfig";
 
@@ -74,7 +79,9 @@ export function CostBreakdownChart({ breakdown, monthlyTotal }: CostBreakdownCha
                 formatter={(value, name) => (
                   <div className="flex w-full items-center justify-between gap-3">
                     <span className="text-muted-foreground">{String(name)}</span>
-                    <span className="font-semibold text-foreground">{formatINR(Number(value))}</span>
+                    <span className="font-semibold text-foreground">
+                      {formatINR(Number(value))}
+                    </span>
                   </div>
                 )}
               />

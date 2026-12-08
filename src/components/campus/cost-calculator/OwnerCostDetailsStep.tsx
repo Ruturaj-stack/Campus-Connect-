@@ -128,11 +128,7 @@ export function OwnerCostDetailsStep({
             control={control}
             name="deposit_refundable"
             render={({ field }) => (
-              <Switch
-                id="cost-refundable"
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
+              <Switch id="cost-refundable" checked={field.value} onCheckedChange={field.onChange} />
             )}
           />
         </div>
@@ -149,15 +145,11 @@ export function OwnerCostDetailsStep({
       </div>
 
       <div className="space-y-3 border-t pt-4">
-        <h3 className="text-sm font-semibold">Electricity &amp; AC</h3>
+        <h3 className="text-sm font-bold">Electricity &amp; AC</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label htmlFor="electricity-mode">Electricity billing mode</Label>
-            <select
-              id="electricity-mode"
-              className="field"
-              {...register("electricity_mode")}
-            >
+            <select id="electricity-mode" className="field" {...register("electricity_mode")}>
               <option value="included">Included in rent</option>
               <option value="fixed">Fixed monthly amount</option>
               <option value="per_unit">Metered (per unit rate)</option>
@@ -165,7 +157,8 @@ export function OwnerCostDetailsStep({
             </select>
           </div>
 
-          {(watched.electricity_mode === "fixed" || watched.electricity_mode === "split_actual") && (
+          {(watched.electricity_mode === "fixed" ||
+            watched.electricity_mode === "split_actual") && (
             <div className="space-y-1.5">
               <Label htmlFor="electricity-fixed">
                 {watched.electricity_mode === "split_actual"
@@ -202,7 +195,7 @@ export function OwnerCostDetailsStep({
       </div>
 
       <div className="space-y-3 border-t pt-4">
-        <h3 className="text-sm font-semibold">Water, Wi-Fi &amp; Laundry</h3>
+        <h3 className="text-sm font-bold">Water, Wi-Fi &amp; Laundry</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label htmlFor="water-mode">Water</Label>
@@ -259,7 +252,7 @@ export function OwnerCostDetailsStep({
       </div>
 
       <div className="space-y-3 border-t pt-4">
-        <h3 className="text-sm font-semibold">Food &amp; Meal Plans</h3>
+        <h3 className="text-sm font-bold">Food &amp; Meal Plans</h3>
         <div className="space-y-1.5">
           <Label htmlFor="food-mode">Food availability</Label>
           <select id="food-mode" className="field" {...register("food_mode")}>
@@ -275,10 +268,7 @@ export function OwnerCostDetailsStep({
               <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
                 <div className="col-span-5">
                   <Label className="text-xs">Plan name</Label>
-                  <Input
-                    placeholder="e.g. 2 Meals"
-                    {...register(`food_plans.${index}.name`)}
-                  />
+                  <Input placeholder="e.g. 2 Meals" {...register(`food_plans.${index}.name`)} />
                 </div>
                 <div className="col-span-3">
                   <Label className="text-xs">₹ / month</Label>
@@ -322,7 +312,7 @@ export function OwnerCostDetailsStep({
       <div className="space-y-3 border-t pt-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold">Room Sharing Tiers (optional)</h3>
+            <h3 className="text-sm font-bold">Room Sharing Tiers (optional)</h3>
             <p className="text-[11px] text-muted-foreground">
               Let students switch between single, double, or triple occupancy rent.
             </p>
@@ -387,7 +377,7 @@ export function OwnerCostDetailsStep({
       <div className="space-y-3 border-t pt-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold">Other Charges (optional)</h3>
+            <h3 className="text-sm font-bold">Other Charges (optional)</h3>
             <p className="text-[11px] text-muted-foreground">
               Agreement fees, keycard deposits, society charges, etc.
             </p>
@@ -450,7 +440,8 @@ export function OwnerCostDetailsStep({
             </strong>
             {previewResult.hiddenCostGap > 0 && (
               <span className="ml-2 text-muted-foreground">
-                (+{formatINR(previewResult.hiddenCostGap)}/mo · +{previewResult.hiddenCostGapPercent}%)
+                (+{formatINR(previewResult.hiddenCostGap)}/mo · +
+                {previewResult.hiddenCostGapPercent}%)
               </span>
             )}
           </div>

@@ -1,404 +1,556 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowUpRight,
   ArrowRight,
-  MapPin,
-  Search,
-  Wallet,
+  ArrowUpRight,
+  BadgeCheck,
+  Bus,
+  CheckCircle2,
+  Clock3,
+  Coffee,
+  HeartHandshake,
   House,
+  MapPin,
+  MessageCircle,
+  Moon,
+  Search,
   ShieldCheck,
   Users,
-  SlidersHorizontal,
-  Heart,
-  GraduationCap,
-  Check,
-  Leaf,
-  Coffee,
-  Moon,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Empty } from "@/components/campus/empty";
 import { PropertyCard } from "@/components/campus/property-card";
-import { propertiesOptions } from "@/features/data";
+import { SectionHeader } from "@/components/campus/section-header";
+import { ListingGridSkeleton } from "@/components/campus/skeletons";
+import { CountUp } from "@/components/campus/count-up";
+import { EmptyState } from "@/components/campus/empty";
+import { Tag } from "@/components/campus/tag";
+import { institutionsOptions, propertiesOptions } from "@/features/data";
 import { usePropertiesCosts } from "@/hooks/use-property-costs";
 import { pageHead } from "@/lib/campus";
+
 export const Route = createFileRoute("/")({
   head: () =>
     pageHead(
-      "Student accommodation, a better beginning",
-      "Find student-friendly accommodation and compatible roommates with CampusConnect. Find your space. Find your people.",
+      "Rooms and roommates near NMITD",
+      "Find verified student rooms and compatible roommates near NMITD, Dombivli. Broker-free, student-checked, and easy to compare.",
     ),
   component: Home,
   loader: ({ context }) => context.queryClient.ensureQueryData(propertiesOptions),
 });
+
+function FadeIn({
+  children,
+  delay = 0,
+  className = "",
+}: {
+  children: ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      initial={reduced ? false : { opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{
+        duration: reduced ? 0 : 0.45,
+        delay: reduced ? 0 : delay,
+        ease: [0.2, 0.7, 0.2, 1],
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+const safetyChecklist = [
+  "Visit the room in person before paying anything.",
+  "Ask what the rent includes: food, Wi-Fi, electricity, laundry.",
+  "Confirm deposit amount and refund rules in writing.",
+  "Talk to the owner or current tenants, not just a listing photo.",
+  "Check the walk/auto route to NMITD at the time you'll travel.",
+];
+
+const faqs = [
+  [
+    "Is CampusConnect only for NMITD students?",
+    "It’s built around NMITD and nearby areas in Dombivli first, so the listings and roommate matches stay relevant to your actual commute.",
+  ],
+  [
+    "How are listings checked?",
+    "Owners and students submit details, and listings are reviewed before they go live. You should still visit the place and confirm the terms yourself before paying.",
+  ],
+  [
+    "Does it cost anything?",
+    "Browsing rooms and roommate profiles is free for students. No broker cut, no surprise platform fee.",
+  ],
+  [
+    "Can I list a spare room or PG?",
+    "Yes. Create an owner account, add the details and photos, and submit it for review. Once approved, students can find it.",
+  ],
+  [
+    "What if I don't find a perfect match?",
+    "New listings come in over time. Save the ones you like, widen your budget a little, or check back after a few days.",
+  ],
+] as const;
+
 function Home() {
   const reducedMotion = useReducedMotion();
-  const [category, setCategory] = useState("All stays");
+  const navigate = useNavigate();
+  const loaderData = Route.useLoaderData();
+  const listings = useQuery({ ...propertiesOptions, placeholderData: loaderData });
+  const institutions = useQuery(institutionsOptions);
+
   const [location, setLocation] = useState("");
   const [type, setType] = useState("");
   const [budget, setBudget] = useState("");
-  const navigate = useNavigate();
-  // Bridge the server-prefetched loader data into the client cache so the
-  // first hydration render matches the SSR HTML (avoids a loading flash).
-  const loaderData = Route.useLoaderData();
-  const listings = useQuery({ ...propertiesOptions, placeholderData: loaderData });
-  const visible = listings.data
-    ?.filter((p) => category === "All stays" || p.type === category)
-    .slice(0, 3);
-  const visibleIds = useMemo(() => (visible ?? []).map((p) => p.id), [visible]);
-  const costsQuery = usePropertiesCosts(visibleIds);
+
+  const approved = listings.data ?? [];
+  const featured = approved.slice(0, 3);
+  const heroListing = approved[0];
+  const featuredIds = useMemo(() => featured.map((p) => p.id), [featured]);
+  const costsQuery = usePropertiesCosts(featuredIds);
+
+  const stats = [
+    { value: approved.length, label: "Rooms listed", suffix: "" },
+    { value: institutions.data?.length ?? 0, label: "Campuses covered", suffix: "" },
+    {
+      value: approved.filter((p) => p.amenities?.length).length,
+      label: "Listings with details",
+      suffix: "",
+    },
+  ].filter((s) => s.value > 0);
+
   return (
-    <main>
+    <>
       <section className="hero">
-        <img
-          className="hero-image"
-          src="/campus-home.jpg"
-          alt="A sunlit, welcoming co-living apartment with a green sofa and study space"
-        />
         <div className="container hero-content">
           <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.6 }}
+            transition={{ duration: reducedMotion ? 0 : 0.5, ease: [0.2, 0.7, 0.2, 1] }}
           >
-            <div className="hero-eyebrow">A NEW CITY. A NEW CHAPTER. YOUR PEOPLE.</div>
-            <h1>
-              Your next chapter
+            <span className="eyebrow">Near NMITD, Dombivli</span>
+            <h1 className="mt-4 max-w-[760px] text-[clamp(3rem,5.8vw,3.5rem)] font-extrabold leading-[1.1] tracking-[-0.01em]">
+              Find your <span className="text-[var(--primary)]">space.</span>
               <br />
-              starts with the
-              <br />
-              <em>right place.</em>
+              Find your <span className="text-[var(--primary)]">people.</span>
             </h1>
-            <p>
-              Discover student-friendly accommodation, meet compatible
-              <br className="hidden md:block" /> roommates, and find a place that feels like home.
+            <p className="hero-lead mt-5 max-w-[560px]">
+              Rooms, PGs, and flatmates near NMITD, without broker drama. Real listings, clear
+              costs, and people you can actually talk to.
             </p>
-            <div className="hero-actions">
-              <Button className="hero-primary" asChild>
-                <Link to="/explore">
-                  Explore accommodation
-                  <ArrowUpRight />
-                </Link>
+
+            <form
+              className="home-search mt-8"
+              onSubmit={(event) => {
+                event.preventDefault();
+                navigate({
+                  to: "/explore",
+                  search: {
+                    ...(location.trim() ? { q: location.trim() } : {}),
+                    ...(type ? { type } : {}),
+                    ...(budget ? { maxRent: Number(budget) } : {}),
+                  },
+                });
+              }}
+            >
+              <div className="search-field">
+                <MapPin />
+                <div>
+                  <label htmlFor="home-location">Area or landmark</label>
+                  <input
+                    id="home-location"
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                    placeholder="Shelar Nagar, Dombivli East"
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+              <div className="search-field">
+                <House />
+                <div>
+                  <label htmlFor="home-type">Room type</label>
+                  <select
+                    id="home-type"
+                    value={type}
+                    onChange={(event) => setType(event.target.value)}
+                  >
+                    <option value="">Any type</option>
+                    <option>PG</option>
+                    <option>Private room</option>
+                    <option>Shared room</option>
+                    <option>Flat</option>
+                    <option>Hostel</option>
+                  </select>
+                </div>
+              </div>
+              <div className="search-field">
+                <Wallet />
+                <div>
+                  <label htmlFor="home-budget">Max budget</label>
+                  <select
+                    id="home-budget"
+                    value={budget}
+                    onChange={(event) => setBudget(event.target.value)}
+                  >
+                    <option value="">Any budget</option>
+                    <option value="5000">Up to ₹5,000</option>
+                    <option value="8000">Up to ₹8,000</option>
+                    <option value="12000">Up to ₹12,000</option>
+                    <option value="20000">Up to ₹20,000</option>
+                  </select>
+                </div>
+              </div>
+              <Button type="submit" size="lg">
+                <Search />
+                Search rooms
               </Button>
-              <Button className="hero-secondary" variant="outline" asChild>
-                <Link to="/roommates">
-                  <Users />
-                  Find your roommate
-                </Link>
-              </Button>
+            </form>
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[var(--primary)]" />
+                Listings reviewed before going live
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Users className="h-4 w-4 text-[var(--primary)]" />
+                Roommate matching for students
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <BadgeCheck className="h-4 w-4 text-[var(--primary)]" />
+                No broker fee
+              </span>
             </div>
-            <div className="hero-note">
-              <ShieldCheck size={15} />
-              Thoughtfully connected. College-centered. Student-first.
+          </motion.div>
+
+          <motion.div
+            className="hero-visual"
+            initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.55, delay: reducedMotion ? 0 : 0.1 }}
+          >
+            <div className="relative">
+              <div className="absolute -top-3 -left-2 z-10 rotate-[-6deg]">
+                <span className="sticker">Made for NMITD</span>
+              </div>
+              {heroListing ? (
+                <div className="rounded-[16px] border border-border bg-surface p-3 shadow-[var(--shadow-card)]">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <span className="mono-label">Featured room</span>
+                    <span className="text-[12px] text-muted-foreground">Near campus</span>
+                  </div>
+                  <PropertyCard
+                    property={heroListing}
+                    costs={costsQuery.data?.[heroListing.id] ?? null}
+                    costsLoading={costsQuery.isPending}
+                    priority
+                  />
+                </div>
+              ) : (
+                <div className="rounded-[16px] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
+                  <div className="pattern-teal aspect-[4/3] rounded-[12px] border border-border" />
+                  <p className="mt-4 font-semibold text-foreground">
+                    Rooms near NMITD will show up here.
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Owners can list a place and students can find it, no middleman.
+                  </p>
+                  <Button asChild className="mt-4" variant="secondary">
+                    <Link to="/auth">List a room</Link>
+                  </Button>
+                </div>
+              )}
             </div>
           </motion.div>
         </div>
-        <div className="hero-caption">
-          <div className="caption-icon">
-            <MapPin size={17} />
-          </div>
-          <span>
-            More than a place to stay.<small>A place to belong.</small>
-          </span>
-        </div>
       </section>
-      <div className="container search-band">
-        <form
-          className="home-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate({ to: "/explore", search: { location, type, budget } });
-          }}
-        >
-          <div className="search-field">
-            <MapPin />
-            <div>
-              <label htmlFor="home-location">Where are you headed?</label>
-              <input
-                id="home-location"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="College, area or city"
-              />
-            </div>
-          </div>
-          <div className="search-field">
-            <House />
-            <div>
-              <label htmlFor="home-type">Your kind of space</label>
-              <select id="home-type" value={type} onChange={(e) => setType(e.target.value)}>
-                <option value="">All accommodation</option>
-                <option>PG</option>
-                <option>Private room</option>
-                <option>Shared room</option>
-                <option>Flat</option>
-                <option>Hostel</option>
-                <option>Studio apartment</option>
-              </select>
-            </div>
-          </div>
-          <div className="search-field">
-            <Wallet />
-            <div>
-              <label htmlFor="home-budget">Monthly budget</label>
-              <select id="home-budget" value={budget} onChange={(e) => setBudget(e.target.value)}>
-                <option value="">Choose your budget</option>
-                <option value="5000">Up to ₹5,000</option>
-                <option value="10000">Up to ₹10,000</option>
-                <option value="15000">Up to ₹15,000</option>
-                <option value="25000">Up to ₹25,000</option>
-              </select>
-            </div>
-          </div>
-          <Button type="submit">
-            <Search />
-            Find my space
-          </Button>
-        </form>
-        <div className="trust-strip">
-          <span>
-            <ShieldCheck />
-            College-centered verification
-          </span>
-          <span>
-            <Users />
-            Roommates who get you
-          </span>
-          <span>
-            <House />
-            Spaces for student life
-          </span>
-          <span>
-            <Heart />A community, not just a room
-          </span>
-        </div>
-      </div>
-      <section className="container section">
-        <div className="section-header">
-          <div>
-            <span className="eyebrow">A SPACE THAT FEELS LIKE YOU</span>
-            <h2>Good places. Great beginnings.</h2>
-            <p>Find your everyday comfort, close to your campus.</p>
-          </div>
-          <Link to="/explore">
-            Explore all stays
-            <ArrowUpRight size={15} />
-          </Link>
-        </div>
-        <div className="category-tabs">
-          {["All stays", "PG", "Private room", "Shared room", "Flat", "Hostel"].map((c) => (
-            <Button
-              key={c}
-              variant={category === c ? "default" : "outline"}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-            </Button>
-          ))}
-        </div>
-        {listings.isPending ? (
-          <div className="loading">Finding available stays…</div>
-        ) : listings.isError ? (
-          <div className="error-state">
-            We couldn’t load stays.{" "}
-            <Button variant="link" onClick={() => listings.refetch()}>
-              Try again
-            </Button>
-          </div>
-        ) : visible?.length ? (
-          <div className="property-grid">
-            {visible.map((p) => (
-              <PropertyCard
-                key={p.id}
-                property={p}
-                costs={costsQuery.data?.[p.id] ?? null}
-                costsLoading={costsQuery.isPending}
-              />
+
+      {stats.length > 0 && (
+        <section className="container section-tight">
+          <div className="stats-band">
+            {stats.map((stat) => (
+              <div key={stat.label} className="stat">
+                <strong>
+                  <CountUp to={stat.value} suffix={stat.suffix} />
+                </strong>
+                <span>{stat.label}</span>
+              </div>
             ))}
           </div>
-        ) : (
-          <Empty
-            title="The first great stays are on their way"
-            description="Our community is just getting started. Have a student-friendly space? Be the first to welcome a new chapter."
-            action="List your property"
-            to="/auth"
-          />
-        )}
-      </section>
-      <section className="steps-band section">
+        </section>
+      )}
+
+      <section className="section">
         <div className="container">
-          <div className="steps-header">
-            <span className="eyebrow">LESS SEARCHING. MORE LIVING.</span>
-            <h2>Your next chapter, in three steps.</h2>
-            <p>A little less uncertainty. A lot more possibility.</p>
-          </div>
+          <SectionHeader
+            eyebrow="How it works"
+            title="Three simple steps."
+            description="No long forms, no broker calls. Just the basics done properly."
+          />
           <div className="steps-grid">
             {[
               {
                 icon: Search,
-                title: "Find your space",
-                text: "Explore student-friendly stays near your college. Filter by what matters to you.",
+                title: "Search near campus",
+                text: "Filter by area, budget, and room type. See what’s actually available near NMITD.",
               },
               {
-                icon: Users,
-                title: "Find your people",
-                text: "Meet roommates with shared routines, budgets, and ideas of what home feels like.",
+                icon: MessageCircle,
+                title: "Talk and visit",
+                text: "Message the owner or check details, then visit the place before you decide.",
               },
               {
                 icon: House,
-                title: "Make yourself at home",
-                text: "Connect with your owner or roommate, ask the right questions, and start your next chapter.",
+                title: "Move in with clarity",
+                text: "Know the rent, deposit, and rules upfront so there are no awkward surprises later.",
               },
-            ].map((s, i) => (
-              <motion.div
-                key={s.title}
-                initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: reducedMotion ? 0 : i * 0.1, duration: reducedMotion ? 0 : 0.5 }}
-              >
-                <span className="step-number">0{i + 1}</span>
+            ].map((step, index) => (
+              <FadeIn key={step.title} delay={index * 0.08} className="step-card">
+                <span className="step-number">0{index + 1}</span>
                 <div className="step-icon">
-                  <s.icon size={23} />
+                  <step.icon size={20} />
                 </div>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-              </motion.div>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </FadeIn>
             ))}
           </div>
         </div>
       </section>
-      <section className="container section roommate-band">
-        <div className="roommate-art">
-          <img
-            src="/campus-home.jpg"
-            alt="A shared living space for study, coffee and conversation"
-            loading="lazy"
+
+      <section className="container section">
+        <SectionHeader
+          eyebrow="Featured rooms"
+          title="A few places to start."
+          description="Real listings from the community. Photos and details come straight from owners."
+          action={
+            <Link to="/explore">
+              See all rooms <ArrowUpRight size={15} />
+            </Link>
+          }
+        />
+        {listings.isPending ? (
+          <ListingGridSkeleton count={3} />
+        ) : listings.isError ? (
+          <div className="error-state">
+            Couldn&apos;t load rooms right now.{" "}
+            <Button variant="link" onClick={() => listings.refetch()}>
+              Try again
+            </Button>
+          </div>
+        ) : featured.length ? (
+          <div className="property-grid">
+            {featured.map((property, index) => (
+              <FadeIn key={property.id} delay={index * 0.06}>
+                <PropertyCard
+                  property={property}
+                  costs={costsQuery.data?.[property.id] ?? null}
+                  costsLoading={costsQuery.isPending}
+                  priority={index === 0}
+                />
+              </FadeIn>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="No rooms listed yet."
+            description="Be the first to add a student-friendly place near NMITD, or check back soon."
+            action="List a room"
+            to="/auth"
           />
-          <div className="art-label">
-            <Users size={25} />
-            <span>
-              A shared space. A real connection.<small>Because the people make the place.</small>
-            </span>
+        )}
+      </section>
+
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="container">
+          <SectionHeader
+            eyebrow="Why students use it"
+            title="Built for the real NMITD search."
+            description="Small things that save time, money, and stress when you’re moving."
+            align="center"
+          />
+          <div className="bento-grid">
+            <FadeIn className="bento-card bento-featured">
+              <div className="bento-icon">
+                <ShieldCheck size={20} />
+              </div>
+              <h3>Checked before you see it</h3>
+              <p>
+                Listings are reviewed before they appear. That means fewer fake photos and less
+                wasted travel.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Tag tone="teal">Reviewed</Tag>
+                <Tag tone="neutral">Owner details</Tag>
+                <Tag tone="neutral">Real photos</Tag>
+              </div>
+            </FadeIn>
+            <FadeIn className="bento-card" delay={0.04}>
+              <div className="bento-icon">
+                <Wallet size={20} />
+              </div>
+              <h3>Clear monthly cost</h3>
+              <p>Rent is shown upfront. Compare places without guessing the basics.</p>
+            </FadeIn>
+            <FadeIn className="bento-card" delay={0.08}>
+              <div className="bento-icon">
+                <Bus size={20} />
+              </div>
+              <h3>Near your daily route</h3>
+              <p>Search by local areas around Dombivli so your commute to NMITD stays sane.</p>
+            </FadeIn>
+            <FadeIn className="bento-card bento-wide" delay={0.06}>
+              <div className="bento-icon">
+                <Users size={20} />
+              </div>
+              <h3>Roommates, not randoms</h3>
+              <p>
+                Find someone who matches your budget, routine, and food habits before you share a
+                room.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className="tag tag-neutral">
+                  <Coffee size={12} /> Lifestyle
+                </span>
+                <span className="tag tag-neutral">
+                  <Moon size={12} /> Sleep routine
+                </span>
+                <span className="tag tag-neutral">
+                  <Wallet size={12} /> Budget
+                </span>
+              </div>
+            </FadeIn>
+            <FadeIn className="bento-card bento-wide" delay={0.1}>
+              <div className="bento-icon">
+                <HeartHandshake size={20} />
+              </div>
+              <h3>Made by students, for students</h3>
+              <p>
+                CampusConnect started as a simple fix for a real NMITD problem: finding a decent
+                room shouldn’t depend on luck.
+              </p>
+            </FadeIn>
           </div>
         </div>
-        <div className="roommate-copy">
-          <span className="eyebrow">YOUR PEOPLE ARE OUT THERE</span>
-          <h2>
-            Not just a roommate.
-            <br />
-            <em>Your kind of person.</em>
-          </h2>
-          <p>
-            Early bird or night owl? Quiet evenings or coffee conversations? Find someone whose
-            everyday fits yours.
-          </p>
-          <div className="preference-pills">
+      </section>
+
+      <section className="container section roommate-band" style={{ paddingTop: 0 }}>
+        <FadeIn className="roommate-art">
+          <div className="pattern-teal aspect-[4/3] w-full" />
+          <div className="art-label">
+            <Users size={20} />
             <span>
-              <Coffee size={12} className="inline mr-1" />
-              Lifestyle
+              Find a roommate before you move.
+              <small>Budget, routine, and habits, in one place.</small>
             </span>
-            <span>
-              <Moon size={12} className="inline mr-1" />
-              Sleep routine
-            </span>
-            <span>
-              <Leaf size={12} className="inline mr-1" />
-              Food preferences
-            </span>
-            <span>Shared budget</span>
           </div>
-          <Button asChild>
+        </FadeIn>
+        <FadeIn className="roommate-copy" delay={0.08}>
+          <span className="eyebrow">Roommate finder</span>
+          <h2 className="mt-3">A good room is better with the right person.</h2>
+          <p className="mt-4 max-w-[520px]">
+            See preferences up front: budget range, food, sleep schedule, and sharing style. Less
+            awkward guessing, more honest matches.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Tag tone="neutral">Early bird / night owl</Tag>
+            <Tag tone="neutral">Veg / non-veg</Tag>
+            <Tag tone="neutral">Shared budget</Tag>
+          </div>
+          <Button asChild className="mt-6">
             <Link to="/roommates">
-              Find my roommate
-              <ArrowUpRight />
+              Find roommates <ArrowUpRight />
             </Link>
           </Button>
-        </div>
+        </FadeIn>
       </section>
-      <section className="steps-band section">
-        <div className="container">
-          <div className="steps-header">
-            <span className="eyebrow">BUILT AROUND STUDENT LIFE</span>
-            <h2>A little more peace of mind.</h2>
-          </div>
-          <div className="steps-grid">
-            {[
-              {
-                icon: GraduationCap,
-                title: "Your campus, your community",
-                text: "An institution-centered network that keeps your student community close.",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Trust is earned",
-                text: "Student profiles and property submissions go through a verification process. No automatic trust badges.",
-              },
-              {
-                icon: SlidersHorizontal,
-                title: "Your preferences matter",
-                text: "Transparent matching, private contact details, and control over who can discover your profile.",
-              },
-            ].map((s) => (
-              <div key={s.title}>
-                <div className="step-icon">
-                  <s.icon size={24} />
-                </div>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
+
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="container split-panel">
+          <FadeIn className="panel p-6 md:p-8">
+            <span className="eyebrow">Before you pay</span>
+            <h2 className="mt-3">Safety checklist.</h2>
+            <p className="mt-3 max-w-[520px]">A quick check can save a lot of money and stress.</p>
+            <ul className="mt-6 space-y-3">
+              {safetyChecklist.map((item) => (
+                <li key={item} className="flex items-start gap-3 text-sm text-foreground">
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]"
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </FadeIn>
+          <FadeIn className="panel-soft p-6 md:p-8" delay={0.06}>
+            <span className="eyebrow">Why we built this</span>
+            <h2 className="mt-3">A small project for a real campus problem.</h2>
+            <p className="mt-4">
+              CampusConnect started because finding a room near NMITD usually meant WhatsApp
+              forwards, broker calls, and a lot of guessing. We wanted one calm place where students
+              could see options, compare them, and talk to real people.
+            </p>
+            <p className="mt-4">
+              It’s still simple on purpose. If a listing helps a student move in with confidence,
+              it’s doing its job.
+            </p>
+            <div className="mt-6 flex items-center gap-3 rounded-[14px] border border-border bg-surface p-4">
+              <div className="grid h-10 w-10 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--primary-strong)]">
+                <Clock3 className="h-5 w-5" />
               </div>
-            ))}
-          </div>
+              <div>
+                <p className="mb-0 text-sm font-bold text-foreground">Built around NMITD life</p>
+                <p className="mb-0 text-sm text-muted-foreground">
+                  Walk, auto, train. Real student routines.
+                </p>
+              </div>
+            </div>
+          </FadeIn>
         </div>
       </section>
-      <section className="container section">
+
+      <section className="container section" style={{ paddingTop: 0 }}>
         <div className="steps-header">
-          <span className="eyebrow">A FEW THINGS YOU MIGHT BE WONDERING</span>
-          <h2>Let’s clear things up.</h2>
+          <span className="eyebrow justify-center">Questions students ask</span>
+          <h2>Good to know.</h2>
         </div>
         <div className="faq-list">
-          {[
-            [
-              "Who can join CampusConnect?",
-              "Students and property owners can create an account. Students select their institution and submit their enrollment information for manual verification.",
-            ],
-            [
-              "How are roommates matched?",
-              "We compare budget (30%), location (20%), food (15%), lifestyle (15%), sleep schedule (10%), and sharing preferences (10%). Missing preferences are excluded rather than guessed.",
-            ],
-            [
-              "Are all properties verified?",
-              "Only administratively approved listings appear in discovery. Always visit a property and confirm terms directly before making any payment.",
-            ],
-            [
-              "Can I list a spare bed in my room?",
-              "Yes. Create a student account and choose Share a Room in your dashboard. Your submission is reviewed before it becomes visible.",
-            ],
-          ].map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
+          {faqs.map(([question, answer]) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
             </details>
           ))}
         </div>
       </section>
+
       <section className="cta-band">
         <div className="container cta-inner">
           <div>
-            <h2>A new chapter deserves a good beginning.</h2>
-            <p>Your space. Your people. Your CampusConnect.</p>
+            <span className="eyebrow">Ready when you are</span>
+            <h2 className="mt-3">Find a place that feels right.</h2>
+            <p>Browse rooms near NMITD or list a place for students.</p>
           </div>
-          <Button asChild>
-            <Link to="/auth">
-              Find where you belong
-              <ArrowRight />
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button size="lg" asChild>
+              <Link to="/explore">
+                Find a room <ArrowRight />
+              </Link>
+            </Button>
+            <Button size="lg" variant="outline" asChild>
+              <Link to="/auth">List your place</Link>
+            </Button>
+          </div>
         </div>
       </section>
-    </main>
+    </>
   );
 }

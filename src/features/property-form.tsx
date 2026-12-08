@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { appendSelectedPhotos, SelectedPhotoPreviews } from "@/components/campus/photo-gallery";
+import { ImageDropzone } from "@/components/campus/image-dropzone";
 import { OwnerCostDetailsStep } from "@/components/campus/cost-calculator/OwnerCostDetailsStep";
 import {
   toOwnerCostDefaults,
@@ -10,9 +11,17 @@ import {
 } from "@/components/campus/cost-calculator/ownerCostSchema";
 import { usePropertyCosts } from "@/hooks/use-property-costs";
 import { supabase } from "@/integrations/supabase/client";
+import { compressPropertyImage } from "@/lib/image-compression";
 import { useAccount } from "@/features/account";
 import type { Json } from "@/integrations/supabase/types";
 import { errorMessage, propertyTypes, type Row } from "@/lib/campus";
+
+const stages = [
+  { label: "Basics", hint: "Where and what" },
+  { label: "Details", hint: "Photos and rules" },
+  { label: "Costs", hint: "The full picture" },
+];
+
 export function PropertyForm({
   profile,
   existing,
@@ -23,6 +32,7 @@ export function PropertyForm({
   onDone: () => void;
 }) {
   const { user } = useAccount();
+  const [stage, setStage] = useState<1 | 2>(1);
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -33,8 +43,15 @@ export function PropertyForm({
   });
   const savedId = useRef(existing?.id);
   const submitting = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const qc = useQueryClient();
   const existingCosts = usePropertyCosts(savedId.current);
+
+  function goToDetails() {
+    if (!formRef.current?.reportValidity()) return;
+    setStage(2);
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!user || submitting.current) return;
@@ -67,7 +84,7 @@ export function PropertyForm({
         rules: get("rules"),
         amenities: get("amenities")
           .split(",")
-          .map((v) => v.trim())
+          .map((value) => value.trim())
           .filter(Boolean),
         food: f.get("food") === "on",
         ac: f.get("ac") === "on",
@@ -104,10 +121,22 @@ export function PropertyForm({
       if ((current.count ?? 0) + files.length > 8)
         throw new Error("A property can have at most 8 photos in total.");
       for (const file of files) {
-        const path = `${user.id}/${result.data.id}/${crypto.randomUUID()}.${file.name.split(".").at(-1)}`;
-        const upload = await supabase.storage.from("property-photos").upload(path, file);
+        const { full, thumbnail } = await compressPropertyImage(file);
+        const path = `${user.id}/${result.data.id}/${crypto.randomUUID()}.webp`;
+        const thumbnailPath = `${path}.thumb.webp`;
+        const upload = await supabase.storage
+          .from("property-photos")
+          .upload(path, full, { contentType: "image/webp", cacheControl: "31536000" });
         if (upload.error) throw upload.error;
         uploaded.push(path);
+        const thumbnailUpload = await supabase.storage
+          .from("property-photos")
+          .upload(thumbnailPath, thumbnail, {
+            contentType: "image/webp",
+            cacheControl: "31536000",
+          });
+        if (thumbnailUpload.error) throw thumbnailUpload.error;
+        uploaded.push(thumbnailPath);
         const image = await supabase
           .from("property_images")
           .insert({
@@ -172,14 +201,14 @@ export function PropertyForm({
           wifi_mode: values.wifi_mode,
           wifi_monthly: values.wifi_monthly,
           food_mode: values.food_mode,
-          food_plans: values.food_plans as unknown as Json,
+          food_plans: values.food_plans as unknown as NonNullable<Json>,
           laundry_mode: values.laundry_mode,
           laundry_monthly: values.laundry_monthly,
           cleaning_monthly: values.cleaning_monthly,
           parking_monthly: values.parking_monthly,
           distance_to_campus_km: values.distance_to_campus_km,
-          other_charges: values.other_charges as unknown as Json,
-          sharing_options: values.sharing_options as unknown as Json,
+          other_charges: values.other_charges as unknown as NonNullable<Json>,
+          sharing_options: values.sharing_options as unknown as NonNullable<Json>,
         },
         { onConflict: "property_id" },
       );
@@ -213,186 +242,233 @@ export function PropertyForm({
   }
 
   return (
-    <form className="profile-form" onSubmit={submit}>
-      <span className="eyebrow">STEP 1 OF 2 · LISTING BASICS</span>
-      <h2>{existing ? "Edit your property" : "Welcome someone’s next chapter."}</h2>
-      <div className="progress-track" aria-label="Step 1 of 2">
-        <span className="done" />
-        <span />
-      </div>
-      <div className="form-row">
-        <div>
-          <label className="field-label" htmlFor="property-name">
-            Property name
-          </label>
-          <input
-            className="field"
-            id="property-name"
-            name="name"
-            required
-            maxLength={150}
-            defaultValue={existing?.name ?? ""}
-          />
-        </div>
-        <div>
-          <label className="field-label" htmlFor="property-type">
-            Accommodation type
-          </label>
-          <select
-            className="field"
-            id="property-type"
-            name="type"
-            defaultValue={existing?.type ?? "PG"}
-          >
-            {propertyTypes.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <label className="field-label" htmlFor="property-location">
-        Location / address
-      </label>
-      <input
-        className="field"
-        id="property-location"
-        name="location"
-        required
-        defaultValue={existing?.location ?? ""}
-      />
-      <div className="form-row">
-        {[
-          { key: "rent", label: "Monthly rent (₹)", value: existing?.rent ?? "" },
-          { key: "deposit", label: "Deposit (₹)", value: existing?.deposit ?? 0 },
-          { key: "beds", label: "Available beds", value: existing?.available_beds ?? 1 },
-        ].map((field) => (
-          <div key={field.key}>
-            <label className="field-label" htmlFor={field.key}>
-              {field.label}
+    <form className="profile-form" onSubmit={submit} ref={formRef}>
+      <span className="eyebrow">
+        Step {stage} of 3 · {stages[stage - 1]?.label}
+      </span>
+      <h2>{existing ? "Edit your property" : "Welcome someone's next chapter."}</h2>
+
+      <ol className="stepper" aria-label="Listing progress">
+        {stages.map((item, index) => {
+          const number = index + 1;
+          const active = number === stage;
+          const done = number < stage;
+          return (
+            <li key={item.label} className={active ? "active" : done ? "done" : ""}>
+              <span className="stepper-dot" aria-hidden="true">
+                {done ? <Check className="h-3 w-3" /> : number}
+              </span>
+              <span className="stepper-text">
+                <strong>{item.label}</strong>
+                <small>{item.hint}</small>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <fieldset hidden={stage !== 1} className="min-w-0 border-0 p-0">
+        <div className="form-row">
+          <div>
+            <label className="field-label" htmlFor="property-name">
+              Property name
             </label>
             <input
               className="field"
-              id={field.key}
-              name={field.key}
-              type="number"
-              min={0}
-              required
-              defaultValue={field.value}
+              id="property-name"
+              name="name"
+              required={stage === 1}
+              maxLength={150}
+              defaultValue={existing?.name ?? ""}
+              placeholder="Sunlit studio near NMIMS"
             />
           </div>
-        ))}
-        <div>
-          <label className="field-label" htmlFor="available-from">
-            Available from
-          </label>
-          <input
-            className="field"
-            type="date"
-            id="available-from"
-            name="available_from"
-            defaultValue={existing?.available_from ?? ""}
+          <div>
+            <label className="field-label" htmlFor="property-type">
+              Accommodation type
+            </label>
+            <select
+              className="field"
+              id="property-type"
+              name="type"
+              defaultValue={existing?.type ?? "PG"}
+            >
+              {propertyTypes.map((type) => (
+                <option key={type}>{type}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <label className="field-label" htmlFor="property-location">
+          Location / address
+        </label>
+        <input
+          className="field"
+          id="property-location"
+          name="location"
+          required={stage === 1}
+          defaultValue={existing?.location ?? ""}
+          placeholder="Bandra West, Mumbai"
+        />
+
+        <div className="form-row">
+          {[
+            { key: "rent", label: "Monthly rent (₹)", value: existing?.rent ?? "" },
+            { key: "deposit", label: "Deposit (₹)", value: existing?.deposit ?? 0 },
+            { key: "beds", label: "Available beds", value: existing?.available_beds ?? 1 },
+          ].map((field) => (
+            <div key={field.key}>
+              <label className="field-label" htmlFor={field.key}>
+                {field.label}
+              </label>
+              <input
+                className="field"
+                id={field.key}
+                name={field.key}
+                type="number"
+                min={0}
+                required={stage === 1}
+                defaultValue={field.value}
+              />
+            </div>
+          ))}
+          <div>
+            <label className="field-label" htmlFor="available-from">
+              Available from
+            </label>
+            <input
+              className="field"
+              type="date"
+              id="available-from"
+              name="available_from"
+              defaultValue={existing?.available_from ?? ""}
+            />
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button type="button" onClick={goToDetails} disabled={busy}>
+            Continue to details
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+          <Button type="button" variant="ghost" disabled={busy} onClick={onDone}>
+            Cancel
+          </Button>
+        </div>
+      </fieldset>
+
+      <fieldset hidden={stage !== 2} className="min-w-0 border-0 p-0">
+        <label className="field-label" htmlFor="property-description">
+          Description
+        </label>
+        <textarea
+          className="field"
+          id="property-description"
+          name="description"
+          required={stage === 2}
+          rows={4}
+          defaultValue={existing?.description ?? ""}
+          placeholder="What makes this place feel like home? Mention the light, the study space, the walk to campus…"
+        />
+
+        <label className="field-label" htmlFor="amenities">
+          Amenities (separated by commas)
+        </label>
+        <input
+          className="field"
+          id="amenities"
+          name="amenities"
+          placeholder="Wi-Fi, laundry, study area"
+          defaultValue={existing?.amenities.join(", ") ?? ""}
+        />
+
+        <label className="field-label" htmlFor="rules">
+          House rules
+        </label>
+        <textarea
+          className="field"
+          id="rules"
+          name="rules"
+          defaultValue={existing?.rules ?? ""}
+          placeholder="Quiet after 10 pm, no smoking indoors, guests welcome with a heads-up."
+        />
+
+        <div className="flex flex-wrap gap-5">
+          {[
+            { key: "food", label: "Food included", value: existing?.food },
+            { key: "ac", label: "Air conditioning", value: existing?.ac },
+            { key: "furnished", label: "Furnished", value: existing?.furnished },
+          ].map((choice) => (
+            <label className="check-row" key={choice.key}>
+              <input type="checkbox" name={choice.key} defaultChecked={choice.value ?? false} />
+              {choice.label}
+            </label>
+          ))}
+        </div>
+
+        <div className="form-row">
+          <div>
+            <label className="field-label" htmlFor="latitude">
+              Latitude (optional)
+            </label>
+            <input
+              className="field"
+              id="latitude"
+              name="latitude"
+              type="number"
+              step="any"
+              min={-90}
+              max={90}
+              defaultValue={existing?.latitude ?? ""}
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="longitude">
+              Longitude (optional)
+            </label>
+            <input
+              className="field"
+              id="longitude"
+              name="longitude"
+              type="number"
+              step="any"
+              min={-180}
+              max={180}
+              defaultValue={existing?.longitude ?? ""}
+            />
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <ImageDropzone
+            files={files}
+            onChange={setFiles}
+            max={Math.max(0, 8 - (existing?.id === savedId.current ? 0 : 0))}
+            label="Property photos"
           />
         </div>
-      </div>
-      <label className="field-label" htmlFor="property-description">
-        Description
-      </label>
-      <textarea
-        className="field"
-        id="property-description"
-        name="description"
-        required
-        rows={4}
-        defaultValue={existing?.description ?? ""}
-      />
-      <label className="field-label" htmlFor="amenities">
-        Amenities (separated by commas)
-      </label>
-      <input
-        className="field"
-        id="amenities"
-        name="amenities"
-        placeholder="Wi-Fi, laundry, study area"
-        defaultValue={existing?.amenities.join(", ") ?? ""}
-      />
-      <label className="field-label" htmlFor="rules">
-        House rules
-      </label>
-      <textarea className="field" id="rules" name="rules" defaultValue={existing?.rules ?? ""} />
-      <div className="flex gap-5 flex-wrap">
-        {[
-          { key: "food", label: "Food included", value: existing?.food },
-          { key: "ac", label: "Air conditioning", value: existing?.ac },
-          { key: "furnished", label: "Furnished", value: existing?.furnished },
-        ].map((c) => (
-          <label className="check-row" key={c.key}>
-            <input type="checkbox" name={c.key} defaultChecked={c.value ?? false} />
-            {c.label}
-          </label>
-        ))}
-      </div>
-      <div className="form-row">
-        <div>
-          <label className="field-label" htmlFor="latitude">
-            Latitude (optional)
-          </label>
-          <input
-            className="field"
-            id="latitude"
-            name="latitude"
-            type="number"
-            step="any"
-            min={-90}
-            max={90}
-            defaultValue={existing?.latitude ?? ""}
-          />
+
+        <p className="mt-3 text-xs text-muted-foreground">
+          New and edited listings require review before appearing publicly.
+        </p>
+
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setStage(1)}>
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+          <Button disabled={busy}>{busy ? "Saving…" : "Save & continue to cost details"}</Button>
+          {savedId.current && (
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setStep(2)}>
+              Edit cost details
+            </Button>
+          )}
+          <Button type="button" variant="ghost" disabled={busy} onClick={onDone}>
+            Cancel
+          </Button>
         </div>
-        <div>
-          <label className="field-label" htmlFor="longitude">
-            Longitude (optional)
-          </label>
-          <input
-            className="field"
-            id="longitude"
-            name="longitude"
-            type="number"
-            step="any"
-            min={-180}
-            max={180}
-            defaultValue={existing?.longitude ?? ""}
-          />
-        </div>
-      </div>
-      <label className="field-label" htmlFor="property-photos">
-        Property photos (up to 8 high-res JPG, PNG, or WebP)
-      </label>
-      <input
-        className="field"
-        id="property-photos"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        multiple
-        onChange={(e) => {
-          setFiles((prev) => appendSelectedPhotos(prev, e.target.files));
-          e.target.value = "";
-        }}
-      />
-      <SelectedPhotoPreviews
-        files={files}
-        onRemove={(idx) => setFiles((prev) => prev.filter((_, i) => i !== idx))}
-      />
-      <p className="text-xs mt-3">
-        New and edited listings require review before appearing publicly.
-      </p>
-      <Button disabled={busy}>{busy ? "Saving…" : "Save & continue to cost details"}</Button>
-      {savedId.current && (
-        <Button type="button" variant="outline" disabled={busy} onClick={() => setStep(2)}>
-          Edit cost details
-        </Button>
-      )}
-      <Button type="button" variant="ghost" disabled={busy} onClick={onDone}>
-        Cancel
-      </Button>
+      </fieldset>
     </form>
   );
 }

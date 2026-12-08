@@ -11,11 +11,16 @@ export const propertyTypes = [
 ];
 export function profileNextStep(accountRole: string, selectedRole: string): 2 | 3 {
   return accountRole === "student" || accountRole === "owner"
-    ? selectedRole === "student" ? 2 : 3
+    ? selectedRole === "student"
+      ? 2
+      : 3
     : 3;
 }
 export function errorMessage(error: unknown, fallback: string): string {
-  return error && typeof error === "object" && "message" in error && typeof error.message === "string"
+  return error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof error.message === "string"
     ? error.message
     : fallback;
 }
