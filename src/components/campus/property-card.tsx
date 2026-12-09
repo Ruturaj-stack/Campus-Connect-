@@ -16,10 +16,14 @@ export function PropertyCard({
   property,
   costs,
   costsLoading,
+  priority = false,
+  className = "",
 }: {
   property: Row<"properties"> & { property_images: { url: string; position?: number }[] };
   costs?: PropertyCosts | null;
   costsLoading?: boolean;
+  priority?: boolean;
+  className?: string;
 }) {
   const { user } = useAccount();
   const qc = useQueryClient();
@@ -73,9 +77,9 @@ export function PropertyCard({
   }
 
   return (
-    <article className="property-card">
+    <article className={`property-card ${className}`.trim()}>
       <div className="property-photo">
-        <CardPhotoCarousel paths={imagePaths} alt={property.name} fallback={<House size={40} />} />
+        <CardPhotoCarousel paths={imagePaths} alt={property.name} fallback={<House size={40} />} priority={priority} />
         <span className="property-type">{property.type}</span>
         <Button
           variant="secondary"

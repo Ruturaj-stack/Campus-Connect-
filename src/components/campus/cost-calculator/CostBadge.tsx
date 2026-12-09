@@ -48,13 +48,13 @@ export function CostBadge({ property, costs, loading = false }: CostBadgeProps) 
           >
             <span className="truncate font-medium text-foreground">
               Rent {formatINR(result.listedRent)} {"->"} Actual{" "}
-              <strong className="font-semibold text-primary">
+              <strong className="font-semibold text-[var(--primary-strong)]">
                 ~{formatINR(result.effectiveMonthlyCost)}/mo
               </strong>
             </span>
             <span className="inline-flex items-center gap-1 shrink-0 text-[11px] text-muted-foreground">
               {result.hiddenCostGap > 0 && (
-                <span className="text-primary font-medium">
+                <span className="text-[var(--primary-strong)] font-medium">
                   +{result.hiddenCostGapPercent}%
                 </span>
               )}
@@ -113,3 +113,4 @@ export function CostBadge({ property, costs, loading = false }: CostBadgeProps) 
     </div>
   );
 }
+

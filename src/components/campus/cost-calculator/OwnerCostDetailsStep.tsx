@@ -445,7 +445,7 @@ export function OwnerCostDetailsStep({
         <CardContent className="space-y-2 text-xs">
           <div className="rounded-md border border-border bg-card px-3 py-2 font-medium">
             Rent {formatINR(previewResult.listedRent)} {"->"} Actual{" "}
-            <strong className="text-primary">
+            <strong className="text-[var(--primary-strong)]">
               ~{formatINR(previewResult.effectiveMonthlyCost)}/mo
             </strong>
             {previewResult.hiddenCostGap > 0 && (
@@ -474,3 +474,4 @@ export function OwnerCostDetailsStep({
     </form>
   );
 }
+

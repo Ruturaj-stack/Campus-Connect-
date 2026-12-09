@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowUpRight, LoaderCircle, Eye, EyeOff } from "lucide-react";
+import { ArrowUpRight, LoaderCircle, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/campus";
+
 export const Route = createFileRoute("/auth")({
   head: () =>
     pageHead(
-      "Welcome to your next chapter",
+      "Log in or create an account",
       "Create your CampusConnect student or property owner account, or sign in to your space.",
     ),
   component: Auth,
 });
+
 function Auth() {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [busy, setBusy] = useState(false);
@@ -68,41 +70,58 @@ function Auth() {
   return (
     <main className="auth-layout">
       <div className="auth-image">
-        <img src="/campus-home.jpg" alt="A welcoming apartment for your next chapter" />
+        <img src="/campus-home.jpg" alt="A bright, comfortable student room near campus" />
         <div className="auth-image-text">
-          <span className="hero-eyebrow">YOUR NEXT CHAPTER STARTS HERE</span>
+          <span className="hero-eyebrow">FOR NMITD STUDENTS</span>
           <h2>
-            Find your space.
+            A good room.
             <br />
-            Find your people.
+            A good start.
           </h2>
+          <p className="mt-4 max-w-[360px] text-sm leading-7 text-white/85">
+            Find stays near campus, meet compatible roommates, and settle in without the usual chaos.
+          </p>
+          <div className="mt-6 flex items-center gap-2 text-sm text-white/85">
+            <ShieldCheck size={16} />
+            <span>Reviewed listings and real student profiles</span>
+          </div>
         </div>
       </div>
+
       <div className="auth-form reveal">
-        <span className="eyebrow">WELCOME TO CAMPUSCONNECT</span>
+        <span className="eyebrow">CAMPUSCONNECT</span>
         <h1>
           {mode === "login"
-            ? "Good to see you."
+            ? "Welcome back."
             : mode === "signup"
-              ? "Make yourself at home."
-              : "A fresh start."}
+              ? "Create your account."
+              : "Reset your password."}
         </h1>
-        <p>
+        <p className="max-w-[420px]">
           {mode === "login"
-            ? "Your space, your connections, your next chapter."
+            ? "Log in to save stays, message owners, and find roommates near NMITD."
             : mode === "signup"
-              ? "Join as a student or property owner. Choose your account after confirming your email."
-              : "We’ll send you a link to reset your password."}
+              ? "Join as a student or property owner. It takes a minute, and you can finish your profile after."
+              : "Enter your email and we'll send you a reset link."}
         </p>
-        <form onSubmit={submit}>
+
+        <form onSubmit={submit} className="mt-6">
           {mode === "signup" && (
             <>
               <label className="field-label" htmlFor="auth-name">
                 Full name
               </label>
-              <input className="field" id="auth-name" name="name" required autoComplete="name" />
+              <input
+                className="field"
+                id="auth-name"
+                name="name"
+                required
+                autoComplete="name"
+                placeholder="Your full name"
+              />
             </>
           )}
+
           <label className="field-label" htmlFor="auth-email">
             Email address
           </label>
@@ -114,12 +133,29 @@ function Auth() {
             required
             autoComplete="email"
             placeholder="you@example.com"
+            spellCheck={false}
           />
+
           {mode !== "forgot" && (
             <>
-              <label className="field-label" htmlFor="auth-password">
-                Password
-              </label>
+              <div className="flex items-center justify-between gap-3">
+                <label className="field-label" htmlFor="auth-password">
+                  Password
+                </label>
+                {mode === "login" && (
+                  <Button
+                    variant="link"
+                    type="button"
+                    className="mt-4 h-auto px-0 text-xs"
+                    onClick={() => {
+                      setMode("forgot");
+                      setMessage("");
+                    }}
+                  >
+                    Forgot password?
+                  </Button>
+                )}
+              </div>
               <div className="relative">
                 <input
                   className="field pr-12"
@@ -135,71 +171,74 @@ function Auth() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="absolute right-1 top-1"
+                  className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2"
                   aria-label={show ? "Hide password" : "Show password"}
                   onClick={() => setShow(!show)}
                 >
-                  {show ? <EyeOff /> : <Eye />}
+                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
                 </Button>
               </div>
+              {mode === "signup" && (
+                <p className="mb-0 mt-2 text-xs text-muted-foreground">
+                  Use at least 8 characters. A mix of words and numbers works well.
+                </p>
+              )}
             </>
           )}
-          {mode === "login" && (
-            <Button
-              variant="link"
-              type="button"
-              className="px-0 text-xs"
-              onClick={() => {
-                setMode("forgot");
-                setMessage("");
-              }}
-            >
-              Forgot your password?
-            </Button>
-          )}
+
           {message && (
-            <div className="form-feedback" role="status">
+            <div className="form-feedback mt-4" role="status" aria-live="polite">
               {message}
             </div>
           )}
+
           <Button className="submit" disabled={busy}>
             {busy ? (
-              <LoaderCircle className="animate-spin" />
+              <>
+                <LoaderCircle className="animate-spin" />
+                {mode === "login"
+                  ? "Logging in..."
+                  : mode === "signup"
+                    ? "Creating account..."
+                    : "Sending link..."}
+              </>
             ) : (
               <>
                 {mode === "login"
                   ? "Log in"
                   : mode === "signup"
-                    ? "Create my account"
+                    ? "Create account"
                     : "Send reset link"}
                 <ArrowUpRight />
               </>
             )}
           </Button>
         </form>
-        <p>
+
+        <p className="text-sm text-muted-foreground">
           {mode === "login"
-            ? "New around here? "
+            ? "New here?"
             : mode === "signup"
-              ? "Already part of the community? "
-              : ""}
+              ? "Already have an account?"
+              : "Remembered your password?"}
           <Button
             variant="link"
-            className="px-1 text-xs"
+            className="px-1.5 text-sm"
             onClick={() => {
               setMode(mode === "login" ? "signup" : "login");
               setMessage("");
             }}
           >
-            {mode === "login" ? "Get started" : "Back to log in"}
+            {mode === "login" ? "Create an account" : "Log in"}
           </Button>
         </p>
-        <p className="mt-8">
-          By creating an account, you agree to our{" "}
-          <Link to="/privacy" className="underline">
-            privacy & safety principles
+
+        <p className="mt-8 text-xs leading-6 text-muted-foreground">
+          By continuing, you agree to our{" "}
+          <Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">
+            privacy &amp; safety notes
           </Link>
-          .
+          . Never pay a deposit before visiting the place.
         </p>
       </div>
     </main>

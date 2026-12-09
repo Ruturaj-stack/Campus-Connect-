@@ -41,7 +41,11 @@ export function Notifications() {
   return (
     <>
       <div className="section-header">
-        <h2>Notifications.</h2>
+        <div>
+          <span className="eyebrow">NOTIFICATIONS</span>
+          <h2>Updates</h2>
+          <p>Requests, messages, and account updates show up here.</p>
+        </div>
         <Button
           variant="outline"
           onClick={() => read()}
@@ -52,21 +56,23 @@ export function Notifications() {
         </Button>
       </div>
       {query.isPending ? (
-        <div className="loading">Loading updates…</div>
+        <div className="record-list">{[0,1,2].map(i => <div key={i} className="record"><div className="space-y-2 flex-1"><div className="h-5 w-40 rounded bg-muted animate-pulse" /><div className="h-4 w-64 rounded bg-muted animate-pulse" /></div></div>)}</div>
       ) : query.isError ? (
-        <div className="error-state">Unable to load notifications.</div>
+        <div className="error-state flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <span>Couldn't load notifications.</span>
+          <Button variant="outline" onClick={() => query.refetch()}>Try again</Button>
+        </div>
       ) : query.data?.length ? (
         <div className="record-list">
           {query.data.map((n) => (
             <div className="record" key={n.id}>
-              <div>
-                <h3>
-                  {n.title}
-                  {!n.read_at && " · New"}
-                </h3>
-                <p>
-                  {n.body} {new Date(n.created_at).toLocaleDateString()}
-                </p>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <h3 className="m-0">{n.title}</h3>
+                  {!n.read_at && <span className="status-badge status-available">New</span>}
+                </div>
+                <p className="m-0">{n.body}</p>
+                <p className="mt-2 mb-0 text-xs text-muted-foreground">{new Date(n.created_at).toLocaleString()}</p>
               </div>
               {!n.read_at && (
                 <Button variant="ghost" onClick={() => read(n.id)}>
@@ -78,8 +84,8 @@ export function Notifications() {
         </div>
       ) : (
         <Empty
-          title="All quiet for now"
-          description="Requests, messages, verification updates and new enquiries will appear here."
+          title="All caught up"
+          description="New requests, messages, and verification updates will appear here."
         />
       )}
     </>

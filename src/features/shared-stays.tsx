@@ -4,11 +4,28 @@ import { Link } from "@tanstack/react-router";
 import { DoorOpen, Flag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/campus/empty";
 import { CardPhotoCarousel } from "@/components/campus/photo-gallery";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
 import type { Row } from "@/lib/campus";
+
+function SharedCardSkeleton() {
+  return (
+    <div className="property-card overflow-hidden">
+      <Skeleton className="aspect-[4/3] w-full rounded-none" />
+      <div className="p-5 space-y-3">
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-10 w-full rounded-[12px]" />
+      </div>
+    </div>
+  );
+}
+
 function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
   const { user } = useAccount();
   const [busy, setBusy] = useState(false);
@@ -41,32 +58,38 @@ function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
         <CardPhotoCarousel
           paths={post.image_urls}
           alt={`Shared room in ${post.location}`}
-          fallback={<DoorOpen size={38} />}
+          fallback={
+            <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,#DCEDEA_0%,#DCEDEA_50%,#C9DDDA_50%,#C9DDDA_100%)] text-[#53706F]">
+              <DoorOpen size={38} strokeWidth={1.5} />
+            </div>
+          }
         />
         <span className="property-type">Student-shared space</span>
       </div>
       <div className="property-meta">
-        <span>{post.capacity} available beds</span>
+        <span>{post.capacity} {post.capacity === 1 ? "bed" : "beds"} available</span>
         <span>{post.available_from ? `From ${post.available_from}` : "Available now"}</span>
       </div>
       <h3>{post.location}</h3>
       <p>{post.description}</p>
-      <div className="preference-pills">
-        {post.facilities.map((f) => (
-          <span key={f}>{f}</span>
-        ))}
-      </div>
-      {post.preferences && <p>{post.preferences}</p>}
+      {post.facilities.length > 0 && (
+        <div className="px-5 pb-1 flex gap-2 flex-wrap">
+          {post.facilities.map((f) => (
+            <Badge key={f} variant="secondary" className="normal-case tracking-normal font-semibold">{f}</Badge>
+          ))}
+        </div>
+      )}
+      {post.preferences && <p className="text-sm text-muted-foreground mt-2"><span className="font-semibold text-foreground">Looking for:</span> {post.preferences}</p>}
       <div className="property-price">
         ₹{post.rent.toLocaleString("en-IN")}
         <span>/ person / month</span>
       </div>
-      <p className="mt-3">Deposit ₹{post.deposit.toLocaleString("en-IN")}</p>
-      <div className="record-actions">
+      <p className="px-5 pb-1 text-sm text-muted-foreground mt-0">Deposit ₹{post.deposit.toLocaleString("en-IN")}</p>
+      <div className="px-5 pb-5 pt-3 flex gap-2 flex-wrap items-center">
         {user && post.user_id !== user.id ? (
           <>
             <Button disabled={busy} onClick={request}>
-              Request this room
+              {busy ? "Sending..." : "Request this room"}
             </Button>
             <Button variant="ghost" size="icon" aria-label="Report room" onClick={report}>
               <Flag />
@@ -83,6 +106,7 @@ function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
     </article>
   );
 }
+
 export function SharedStays({
   location = "",
   budget = "",
@@ -112,11 +136,13 @@ export function SharedStays({
     onCount?.(query.data?.length ?? 0);
   }, [query.data, onCount]);
   return query.isPending ? (
-    <div className="loading">Finding shared spaces…</div>
+    <div className="property-grid" aria-label="Loading shared rooms">
+      {[0, 1, 2].map((i) => <SharedCardSkeleton key={i} />)}
+    </div>
   ) : query.isError ? (
-    <div className="error-state">
-      Unable to load shared rooms.
-      <Button variant="link" onClick={() => query.refetch()}>
+    <div className="error-state flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <span>Couldn't load shared rooms right now.</span>
+      <Button variant="outline" onClick={() => query.refetch()}>
         Try again
       </Button>
     </div>
@@ -128,8 +154,8 @@ export function SharedStays({
     </div>
   ) : (
     <Empty
-      title="Make room for a new connection"
-      description="No approved shared rooms match your search yet. Have an available bed? Share it with your student community."
+      title="No shared rooms match right now"
+      description="Try a different area or budget. If you already have a room near NMITD, you can list the spare bed for other students."
       action="Share a room"
       to="/dashboard"
     />

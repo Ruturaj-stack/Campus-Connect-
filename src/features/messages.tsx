@@ -73,26 +73,37 @@ export function Messages() {
   }
   return (
     <>
-      <h2 className="section-title">Your conversations.</h2>
+      <div className="section-header">
+        <div>
+          <span className="eyebrow">MESSAGES</span>
+          <h2>Your conversations</h2>
+          <p>Keep it friendly and clear. Meet in a public place before finalizing anything.</p>
+        </div>
+      </div>
       {conversations.isPending ? (
-        <div className="loading">Loading conversations…</div>
+        <div className="loading">Loading conversations...</div>
       ) : conversations.isError ? (
-        <div className="error-state">Unable to load conversations.</div>
+        <div className="error-state flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <span>Couldn't load conversations.</span>
+          <Button variant="outline" onClick={() => conversations.refetch()}>Try again</Button>
+        </div>
       ) : !conversations.data?.length ? (
         <Empty
-          title="Every connection starts with hello"
-          description="When a roommate request is accepted, your private conversation appears here."
-          action="Find your people"
+          title="No conversations yet"
+          description="When a roommate request is accepted, a private chat appears here."
+          action="Find roommates"
           to="/roommates"
         />
       ) : (
         <div className="chat-layout">
           <div className="conversation-list">
+            <p className="text-xs font-mono uppercase tracking-[0.08em] text-muted-foreground px-2 mb-3">Inbox</p>
             {conversations.data.map((c) => (
               <Button
                 variant={cid === c.conversation_id ? "default" : "ghost"}
                 key={c.conversation_id}
                 onClick={() => setCid(c.conversation_id)}
+                className="justify-start"
               >
                 {c.name}
               </Button>
@@ -100,25 +111,37 @@ export function Messages() {
           </div>
           <div className="chat-panel">
             {!cid ? (
-              <p>Select a conversation.</p>
+              <div className="h-full min-h-[240px] grid place-items-center text-center px-6">
+                <div>
+                  <p className="font-semibold text-foreground mb-1">Pick a conversation</p>
+                  <p className="text-sm text-muted-foreground m-0">Choose someone from the inbox to read and reply.</p>
+                </div>
+              </div>
             ) : (
               <>
                 <div className="chat-messages">
-                  {messages.data?.map((m) => (
-                    <div
-                      key={m.id}
-                      className={m.sender_id === user?.id ? "message mine" : "message"}
-                    >
-                      {m.content}
-                      <small>
-                        {new Date(m.created_at).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </small>
-                    </div>
-                  ))}
-                  {messages.isError && <p>Unable to load messages.</p>}
+                  {messages.isPending ? (
+                    <p className="text-sm text-muted-foreground">Loading messages...</p>
+                  ) : messages.isError ? (
+                    <div className="error-state">Couldn't load messages. <Button variant="link" className="px-1" onClick={() => messages.refetch()}>Try again</Button></div>
+                  ) : messages.data?.length ? (
+                    messages.data.map((m) => (
+                      <div
+                        key={m.id}
+                        className={m.sender_id === user?.id ? "message mine" : "message"}
+                      >
+                        {m.content}
+                        <small>
+                          {new Date(m.created_at).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </small>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No messages yet. Say hi and introduce yourself.</p>
+                  )}
                 </div>
                 <form className="message-form" onSubmit={send}>
                   <input
@@ -126,7 +149,7 @@ export function Messages() {
                     aria-label="Message"
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="Say hello…"
+                    placeholder="Write a message..."
                     maxLength={4000}
                   />
                   <Button

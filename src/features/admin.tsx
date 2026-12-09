@@ -54,7 +54,7 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
     setBusy(false);
     if (error) toast.error(error.message);
     else {
-      toast.success(`Submission ${decision}`);
+      toast.success(`Submission ${decision}.`);
       query.refetch();
       counts.refetch();
     }
@@ -81,12 +81,18 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
   const metric = (key: string) =>
     count && typeof count === "object" && !Array.isArray(count) && typeof count[key] === "number"
       ? String(count[key])
-      : "–";
+      : "-";
   return (
     <>
-      <h2 className="section-title">Your institution’s community.</h2>
+      <div className="section-header">
+        <div>
+          <span className="eyebrow">ADMIN</span>
+          <h2>Institution overview</h2>
+          <p>Review submissions, handle reports, and keep the community safe.</p>
+        </div>
+      </div>
       {counts.isError ? (
-        <p className="error-state">Unable to load community counts.</p>
+        <p className="error-state">Couldn't load community counts. <Button variant="link" className="px-1" onClick={() => counts.refetch()}>Try again</Button></p>
       ) : (
         <div className="stats-grid">
           {[
@@ -138,7 +144,7 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
             setBusy(false);
             if (error) toast.error(error.message);
             else {
-              toast.success("Institution updated");
+              toast.success("Institution updated.");
               institutions.refetch();
             }
           }}
@@ -156,18 +162,17 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
               institutions.data?.find((i) => i.id === profile.institution_id)?.name ?? ""
             }
           />
-          <p className="text-xs mt-4">
-            Student verification is manual. Approved email domains will be configured when confirmed
-            by your institution.
+          <p className="text-xs text-muted-foreground mt-3">
+            Student verification is manual. Approved email domains will be configured when confirmed by your institution.
           </p>
-          <Button disabled={busy || !profile.institution_id}>Save institution</Button>
+          <Button disabled={busy || !profile.institution_id} className="mt-4">{busy ? "Saving..." : "Save institution"}</Button>
         </form>
       ) : query.isPending ? (
-        <div className="loading">Loading institution records…</div>
+        <div className="record-list">{[0,1,2].map(i => <div key={i} className="record"><div className="space-y-2 flex-1"><div className="h-5 w-44 rounded bg-muted animate-pulse" /><div className="h-4 w-64 rounded bg-muted animate-pulse" /></div></div>)}</div>
       ) : query.isError ? (
         <div className="error-state">
-          Unable to load records.
-          <Button variant="link" onClick={() => query.refetch()}>
+          Couldn't load records.
+          <Button variant="link" className="px-1" onClick={() => query.refetch()}>
             Try again
           </Button>
         </div>
@@ -189,15 +194,16 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
                         : "Verification request";
             return (
               <div className="record" key={item.id}>
-                <div>
-                  <h3>{title || "Institution record"}</h3>
-                  <p>
-                    {status ?? ""} · {new Date(item.created_at).toLocaleDateString()}
-                  </p>
-                  {"description" in item && <p>{item.description}</p>}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 className="m-0">{title || "Institution record"}</h3>
+                    {status && <span className={`status-badge ${status === "approved" || status === "resolved" ? "status-available" : ""}`}>{status}</span>}
+                  </div>
+                  <p className="m-0 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p>
+                  {"description" in item && item.description && <p className="mt-2 mb-0">{item.description}</p>}
                   {"enrollment_number" in item && (
-                    <p>
-                      {"course" in item ? item.course : ""} · Enrollment {item.enrollment_number}
+                    <p className="mt-2 mb-0">
+                      {"course" in item && item.course ? `${item.course} · ` : ""}Enrollment: {item.enrollment_number}
                     </p>
                   )}
                   {"document_path" in item && item.document_path && (
@@ -248,6 +254,7 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
                         });
                         if (error) toast.error(error.message);
                         else {
+                          toast.success("Listing removed.");
                           query.refetch();
                           counts.refetch();
                         }
@@ -264,6 +271,7 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
                         });
                         if (error) toast.error(error.message);
                         else {
+                          toast.success("Report resolved.");
                           query.refetch();
                           counts.refetch();
                         }
@@ -281,7 +289,7 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
                           suspend: !item.suspended,
                         });
                         if (error) toast.error(error.message);
-                        else query.refetch();
+                        else { toast.success(item.suspended ? "Account restored." : "Account suspended."); query.refetch(); }
                       }}
                     >
                       {item.suspended ? "Restore account" : "Suspend"}
@@ -294,8 +302,8 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
         </div>
       ) : (
         <Empty
-          title="Your review queue is clear"
-          description="New submissions and community activity will appear here."
+          title="Nothing to review right now"
+          description="New submissions, reports, and activity will show up here."
         />
       )}
     </>

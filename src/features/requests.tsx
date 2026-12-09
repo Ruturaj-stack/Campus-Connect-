@@ -40,26 +40,36 @@ export function Requests() {
     setBusy(false);
     if (error) toast.error(error.message);
     else {
-      toast.success(`Request ${decision}`);
+      toast.success(`Request ${decision}.`);
       query.refetch();
     }
   }
   return (
     <>
-      <h2 className="section-title">Your roommate requests.</h2>
+      <div className="section-header">
+        <div>
+          <span className="eyebrow">ROOMMATE REQUESTS</span>
+          <h2>Your requests</h2>
+          <p>When someone accepts, you'll be able to chat privately.</p>
+        </div>
+      </div>
       {query.isPending ? (
-        <div className="loading">Loading requests…</div>
+        <div className="record-list">{[0,1,2].map(i => <div key={i} className="record"><div className="space-y-2 flex-1"><div className="h-5 w-36 rounded bg-muted animate-pulse" /><div className="h-4 w-52 rounded bg-muted animate-pulse" /></div></div>)}</div>
       ) : query.isError ? (
-        <div className="error-state">Unable to load requests.</div>
+        <div className="error-state flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <span>Couldn't load requests.</span>
+          <Button variant="outline" onClick={() => query.refetch()}>Try again</Button>
+        </div>
       ) : query.data?.length ? (
         <div className="record-list">
           {query.data.map((r) => (
             <div className="record" key={r.id}>
-              <div>
-                <h3>{r.sender_id === user?.id ? "Outgoing request" : "Incoming request"}</h3>
-                <p>
-                  {new Date(r.created_at).toLocaleDateString()} · {r.status}
-                </p>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <h3 className="m-0">{r.sender_id === user?.id ? "Request sent" : "Request received"}</h3>
+                  <span className={`status-badge ${r.status === "accepted" ? "status-available" : ""}`}>{r.status}</span>
+                </div>
+                <p className="m-0">{new Date(r.created_at).toLocaleDateString()}</p>
               </div>
               {r.status === "pending" && (
                 <div className="record-actions">
@@ -92,8 +102,8 @@ export function Requests() {
         </div>
       ) : (
         <Empty
-          title="Your people are out there"
-          description="Discover compatible students and send your first roommate request."
+          title="No requests yet"
+          description="When you find someone who feels like a good fit, send a request. It’s low pressure."
           action="Find roommates"
           to="/roommates"
         />

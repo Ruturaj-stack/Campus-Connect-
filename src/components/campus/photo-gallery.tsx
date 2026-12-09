@@ -70,10 +70,12 @@ export function CardPhotoCarousel({
   paths,
   alt,
   fallback,
+  priority = false,
 }: {
   paths: readonly string[];
   alt: string;
   fallback: ReactNode;
+  priority?: boolean;
 }) {
   const resolved = useResolvedImages(paths);
   const [failed, setFailed] = useState<Record<string, boolean>>({});
@@ -98,7 +100,8 @@ export function CardPhotoCarousel({
       <img
         src={current}
         alt={`${alt}${urls.length > 1 ? ` (${safeIndex + 1} of ${urls.length})` : ""}`}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
         decoding="async"
         onError={() => setFailed((prev) => ({ ...prev, [current]: true }))}
       />

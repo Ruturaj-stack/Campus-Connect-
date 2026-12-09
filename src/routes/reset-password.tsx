@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/campus";
+
 export const Route = createFileRoute("/reset-password")({
-  head: () => pageHead("Reset your password", "Securely set a new CampusConnect password."),
+  head: () => pageHead("Set a new password", "Securely set a new CampusConnect password."),
   component: Reset,
 });
+
 function Reset() {
   const [recovery, setRecovery] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,7 +27,7 @@ function Reset() {
     const f = new FormData(e.currentTarget);
     const password = String(f.get("password"));
     if (password !== f.get("confirm")) {
-      setMessage("Your passwords don’t match.");
+      setMessage("Passwords don't match. Please try again.");
       return;
     }
     setBusy(true);
@@ -34,12 +37,16 @@ function Reset() {
     setDone(!error);
   }
   return (
-    <main className="container content-page">
-      <div className="auth-form">
-        <span className="eyebrow">A FRESH START</span>
-        <h1>Set a new password.</h1>
+    <main className="container py-12 md:py-16">
+      <div className="mx-auto max-w-[520px] rounded-[16px] border border-border bg-card p-6 shadow-none md:p-8">
+        <span className="eyebrow">ACCOUNT RECOVERY</span>
+        <h1 className="mt-3 text-3xl font-extrabold tracking-[-0.01em] md:text-4xl">Set a new password</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Choose a password you'll remember. You'll use it to log back into CampusConnect.
+        </p>
+
         {recovery && !done ? (
-          <form onSubmit={submit}>
+          <form onSubmit={submit} className="mt-6">
             <label className="field-label" htmlFor="new-password">
               New password
             </label>
@@ -50,9 +57,11 @@ function Reset() {
               type="password"
               minLength={8}
               required
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
             />
             <label className="field-label" htmlFor="confirm-password">
-              Confirm password
+              Confirm new password
             </label>
             <input
               className="field"
@@ -61,18 +70,29 @@ function Reset() {
               type="password"
               minLength={8}
               required
+              autoComplete="new-password"
+              placeholder="Type it once more"
             />
-            <Button className="submit" disabled={busy}>
-              Update password
+            {message && <div className="form-feedback mt-4" role="status">{message}</div>}
+            <Button className="mt-6 w-full" disabled={busy}>
+              {busy ? <><LoaderCircle className="animate-spin" /> Updating password...</> : "Update password"}
             </Button>
           </form>
         ) : !done ? (
-          <p>Open this page using the password reset link in your email.</p>
-        ) : null}
-        {message && <p role="status">{message}</p>}
-        <Button asChild variant="outline">
-          <Link to="/auth">Back to sign in</Link>
-        </Button>
+          <div className="mt-6 rounded-[12px] border border-border bg-secondary/50 px-4 py-4 text-sm text-muted-foreground">
+            Open this page from the password reset link in your email. If the link expired, request a new one from the login page.
+          </div>
+        ) : (
+          <div className="mt-6 rounded-[12px] border border-[#B9DCD6] bg-[#EAF7F4] px-4 py-4 text-sm text-[#0E5E59] dark:border-[#2D5E5D] dark:bg-[#163838] dark:text-[#BFEDEA]" role="status">
+            {message}
+          </div>
+        )}
+
+        <div className="mt-6">
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Link to="/auth">Back to log in</Link>
+          </Button>
+        </div>
       </div>
     </main>
   );
