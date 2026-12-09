@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, LoaderCircle, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { useAccount } from "@/features/account";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/campus";
 
@@ -20,7 +21,14 @@ function Auth() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [show, setShow] = useState(false);
+  const { user, ready } = useAccount();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (ready && user) {
+      void navigate({ to: "/dashboard", replace: true });
+    }
+  }, [ready, user, navigate]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage("");
@@ -49,13 +57,16 @@ function Auth() {
           email,
           password,
           options: {
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
             data: { full_name: String(form.get("name") ?? "") },
           },
         });
         if (error) throw error;
-        if (data.session) await navigate({ to: "/dashboard" });
-        else setMessage("Check your email to confirm your account, then sign in.");
+        if (data.session) await navigate({ to: "/dashboard", replace: true });
+        else
+          setMessage(
+            "Verification email sent! Click the link in your inbox and you'll be logged in automatically.",
+          );
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -75,11 +86,11 @@ function Auth() {
           <span className="hero-eyebrow">FOR NMITD STUDENTS</span>
           <h2>
             A good room.
-            <br />
-            A good start.
+            <br />A good start.
           </h2>
           <p className="mt-4 max-w-[360px] text-sm leading-7 text-white/85">
-            Find stays near campus, meet compatible roommates, and settle in without the usual chaos.
+            Find stays near campus, meet compatible roommates, and settle in without the usual
+            chaos.
           </p>
           <div className="mt-6 flex items-center gap-2 text-sm text-white/85">
             <ShieldCheck size={16} />
