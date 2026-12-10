@@ -122,6 +122,7 @@ export function OwnerProperties({ profile }: { profile: Row<"profiles"> }) {
   );
 }
 export function Enquiries() {
+  const qc = useQueryClient();
   const query = useQuery({
     queryKey: ["enquiries"],
     queryFn: async () => {
@@ -159,7 +160,9 @@ export function Enquiries() {
                   if (error) toast.error(error.message);
                   else {
                     toast.success("Conversation opened. Find it in Messages.");
-                    query.refetch();
+                    await query.refetch();
+                    await qc.invalidateQueries({ queryKey: ["sidebar-counts"] });
+                    await qc.invalidateQueries({ queryKey: ["stats"] });
                   }
                 }}
               >

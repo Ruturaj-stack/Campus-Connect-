@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ const tabs: { key: AdminTable; name: string }[] = [
   { key: "audit_logs", name: "Audit logs" },
 ];
 export function Admin({ profile, global = false }: { profile: Row<"profiles">; global?: boolean }) {
+  const qc = useQueryClient();
   const [table, setTable] = useState<AdminTable>("verification_requests");
   const [settings, setSettings] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,8 +56,9 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
     if (error) toast.error(error.message);
     else {
       toast.success(`Submission ${decision}.`);
-      query.refetch();
-      counts.refetch();
+      await query.refetch();
+      await counts.refetch();
+      await qc.invalidateQueries({ queryKey: ["sidebar-counts"] });
     }
   }
   async function review(item: Row<"properties"> | Row<"room_sharing_posts">) {
@@ -92,7 +94,12 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
         </div>
       </div>
       {counts.isError ? (
-        <p className="error-state">Couldn't load community counts. <Button variant="link" className="px-1" onClick={() => counts.refetch()}>Try again</Button></p>
+        <p className="error-state">
+          Couldn't load community counts.{" "}
+          <Button variant="link" className="px-1" onClick={() => counts.refetch()}>
+            Try again
+          </Button>
+        </p>
       ) : (
         <div className="stats-grid">
           {[
@@ -163,12 +170,24 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
             }
           />
           <p className="text-xs text-muted-foreground mt-3">
-            Student verification is manual. Approved email domains will be configured when confirmed by your institution.
+            Student verification is manual. Approved email domains will be configured when confirmed
+            by your institution.
           </p>
-          <Button disabled={busy || !profile.institution_id} className="mt-4">{busy ? "Saving..." : "Save institution"}</Button>
+          <Button disabled={busy || !profile.institution_id} className="mt-4">
+            {busy ? "Saving..." : "Save institution"}
+          </Button>
         </form>
       ) : query.isPending ? (
-        <div className="record-list">{[0,1,2].map(i => <div key={i} className="record"><div className="space-y-2 flex-1"><div className="h-5 w-44 rounded bg-muted animate-pulse" /><div className="h-4 w-64 rounded bg-muted animate-pulse" /></div></div>)}</div>
+        <div className="record-list">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="record">
+              <div className="space-y-2 flex-1">
+                <div className="h-5 w-44 rounded bg-muted animate-pulse" />
+                <div className="h-4 w-64 rounded bg-muted animate-pulse" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : query.isError ? (
         <div className="error-state">
           Couldn't load records.
@@ -197,13 +216,24 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <h3 className="m-0">{title || "Institution record"}</h3>
-                    {status && <span className={`status-badge ${status === "approved" || status === "resolved" ? "status-available" : ""}`}>{status}</span>}
+                    {status && (
+                      <span
+                        className={`status-badge ${status === "approved" || status === "resolved" ? "status-available" : ""}`}
+                      >
+                        {status}
+                      </span>
+                    )}
                   </div>
-                  <p className="m-0 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p>
-                  {"description" in item && item.description && <p className="mt-2 mb-0">{item.description}</p>}
+                  <p className="m-0 text-xs text-muted-foreground">
+                    {new Date(item.created_at).toLocaleString()}
+                  </p>
+                  {"description" in item && item.description && (
+                    <p className="mt-2 mb-0">{item.description}</p>
+                  )}
                   {"enrollment_number" in item && (
                     <p className="mt-2 mb-0">
-                      {"course" in item && item.course ? `${item.course} · ` : ""}Enrollment: {item.enrollment_number}
+                      {"course" in item && item.course ? `${item.course} · ` : ""}Enrollment:{" "}
+                      {item.enrollment_number}
                     </p>
                   )}
                   {"document_path" in item && item.document_path && (
@@ -255,8 +285,9 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
                         if (error) toast.error(error.message);
                         else {
                           toast.success("Listing removed.");
-                          query.refetch();
-                          counts.refetch();
+                          await query.refetch();
+                          await counts.refetch();
+                          await qc.invalidateQueries({ queryKey: ["sidebar-counts"] });
                         }
                       }}
                     >
@@ -272,8 +303,9 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
                         if (error) toast.error(error.message);
                         else {
                           toast.success("Report resolved.");
-                          query.refetch();
-                          counts.refetch();
+                          await query.refetch();
+                          await counts.refetch();
+                          await qc.invalidateQueries({ queryKey: ["sidebar-counts"] });
                         }
                       }}
                     >
@@ -289,7 +321,12 @@ export function Admin({ profile, global = false }: { profile: Row<"profiles">; g
                           suspend: !item.suspended,
                         });
                         if (error) toast.error(error.message);
-                        else { toast.success(item.suspended ? "Account restored." : "Account suspended."); query.refetch(); }
+                        else {
+                          toast.success(
+                            item.suspended ? "Account restored." : "Account suspended.",
+                          );
+                          query.refetch();
+                        }
                       }}
                     >
                       {item.suspended ? "Restore account" : "Suspend"}

@@ -53,8 +53,9 @@ export function Messages() {
         .eq("user_id", user.id)
         .then(({ error }) => {
           if (error) toast.error("Could not mark conversation as read.");
+          else void qc.invalidateQueries({ queryKey: ["sidebar-counts"] });
         });
-  }, [cid, user, messages.dataUpdatedAt]);
+  }, [cid, user, messages.dataUpdatedAt, qc]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!user || !text.trim() || !cid) return;
@@ -70,6 +71,7 @@ export function Messages() {
     setText("");
     await messages.refetch();
     await qc.invalidateQueries({ queryKey: ["conversations"] });
+    await qc.invalidateQueries({ queryKey: ["sidebar-counts"] });
   }
   return (
     <>
@@ -85,7 +87,9 @@ export function Messages() {
       ) : conversations.isError ? (
         <div className="error-state flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <span>Couldn't load conversations.</span>
-          <Button variant="outline" onClick={() => conversations.refetch()}>Try again</Button>
+          <Button variant="outline" onClick={() => conversations.refetch()}>
+            Try again
+          </Button>
         </div>
       ) : !conversations.data?.length ? (
         <Empty
@@ -97,7 +101,9 @@ export function Messages() {
       ) : (
         <div className="chat-layout">
           <div className="conversation-list">
-            <p className="text-xs font-mono uppercase tracking-[0.08em] text-muted-foreground px-2 mb-3">Inbox</p>
+            <p className="text-xs font-mono uppercase tracking-[0.08em] text-muted-foreground px-2 mb-3">
+              Inbox
+            </p>
             {conversations.data.map((c) => (
               <Button
                 variant={cid === c.conversation_id ? "default" : "ghost"}
@@ -114,7 +120,9 @@ export function Messages() {
               <div className="h-full min-h-[240px] grid place-items-center text-center px-6">
                 <div>
                   <p className="font-semibold text-foreground mb-1">Pick a conversation</p>
-                  <p className="text-sm text-muted-foreground m-0">Choose someone from the inbox to read and reply.</p>
+                  <p className="text-sm text-muted-foreground m-0">
+                    Choose someone from the inbox to read and reply.
+                  </p>
                 </div>
               </div>
             ) : (
@@ -123,7 +131,12 @@ export function Messages() {
                   {messages.isPending ? (
                     <p className="text-sm text-muted-foreground">Loading messages...</p>
                   ) : messages.isError ? (
-                    <div className="error-state">Couldn't load messages. <Button variant="link" className="px-1" onClick={() => messages.refetch()}>Try again</Button></div>
+                    <div className="error-state">
+                      Couldn't load messages.{" "}
+                      <Button variant="link" className="px-1" onClick={() => messages.refetch()}>
+                        Try again
+                      </Button>
+                    </div>
                   ) : messages.data?.length ? (
                     messages.data.map((m) => (
                       <div
@@ -140,7 +153,9 @@ export function Messages() {
                       </div>
                     ))
                   ) : (
-                    <p className="text-sm text-muted-foreground">No messages yet. Say hi and introduce yourself.</p>
+                    <p className="text-sm text-muted-foreground">
+                      No messages yet. Say hi and introduce yourself.
+                    </p>
                   )}
                 </div>
                 <form className="message-form" onSubmit={send}>

@@ -21,7 +21,17 @@ import {
   ArrowUpRight,
   Sparkles,
   Check,
+  PanelLeftClose,
+  PanelLeftOpen,
+  type LucideIcon,
 } from "lucide-react";
+import {
+  badgeAriaLabel,
+  EMPTY_SIDEBAR_COUNTS,
+  fetchSidebarCounts,
+  formatBadgeCount,
+  type SidebarBadgeKey,
+} from "@/lib/sidebar-badges";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/campus/empty";
 import { PropertyCard } from "@/components/campus/property-card";
@@ -52,12 +62,20 @@ function Dashboard() {
   const { user } = useAccount();
   const [tab, setTab] = useState("overview");
   const [onboarding, setOnboarding] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["stats", user?.id], !!user);
   useRecordUpdates(
     "notifications",
     `user_id=eq.${user?.id ?? ""}`,
     ["account-details", user?.id],
+    !!user,
+  );
+  useRecordUpdates("notifications", `user_id=eq.${user?.id ?? ""}`, ["sidebar-counts"], !!user);
+  useRecordUpdates(
+    "roommate_requests",
+    `recipient_id=eq.${user?.id ?? ""}`,
+    ["sidebar-counts"],
     !!user,
   );
 
@@ -124,6 +142,24 @@ function Dashboard() {
   const savedIds = useMemo(() => (saved.data ?? []).map((p) => p.id), [saved.data]);
   const savedCosts = usePropertiesCosts(savedIds);
 
+  const sidebarRole = details.data?.role;
+  const isAdminRole = sidebarRole === "college_admin" || sidebarRole === "super_admin";
+  const adminInstitutionScope =
+    sidebarRole === "super_admin" ? null : (details.data?.profile.institution_id ?? null);
+
+  const sidebarCounts = useQuery({
+    queryKey: ["sidebar-counts", user?.id, sidebarRole, adminInstitutionScope],
+    enabled: !!user && !!details.data,
+    refetchInterval: isAdminRole ? 30_000 : false,
+    queryFn: () =>
+      fetchSidebarCounts({
+        userId: user!.id,
+        isAdmin: isAdminRole,
+        isOwner: sidebarRole === "owner",
+        institutionId: adminInstitutionScope,
+      }),
+  });
+
   if (details.isPending) return <div className="loading">Opening your space...</div>;
   if (details.isError || !details.data)
     return (
@@ -138,64 +174,130 @@ function Dashboard() {
   const { profile, role } = details.data;
   const admin = role === "college_admin" || role === "super_admin";
   const needsProfile = (!admin && !profile.institution_id) || onboarding;
-  const nav = [
+  const badgeCounts = sidebarCounts.data ?? EMPTY_SIDEBAR_COUNTS;
+  const nav: {
+    k: string;
+    l: string;
+    i: LucideIcon;
+    badgeKey?: SidebarBadgeKey;
+    urgent?: boolean;
+  }[] = [
     { k: "overview", l: "Overview", i: LayoutDashboard },
     ...(role === "owner"
       ? [
           { k: "properties", l: "My properties", i: Building2 },
-          { k: "enquiries", l: "Enquiries", i: Inbox },
+          { k: "enquiries", l: "Enquiries", i: Inbox, badgeKey: "enquiries" as const },
         ]
       : [
           { k: "share", l: "Share a room", i: DoorOpen },
           { k: "saved", l: "Saved homes", i: Heart },
-          { k: "requests", l: "My requests", i: Send },
+          { k: "requests", l: "My requests", i: Send, badgeKey: "requests" as const },
         ]),
-    ...(admin ? [{ k: "admin", l: "Administration", i: ShieldCheck }] : []),
-    { k: "messages", l: "Messages", i: MessageCircle },
-    { k: "notifications", l: "Notifications", i: Bell },
+    ...(admin
+      ? [{ k: "admin", l: "Administration", i: ShieldCheck, badgeKey: "admin" as const }]
+      : []),
+    { k: "messages", l: "Messages", i: MessageCircle, badgeKey: "messages", urgent: true },
+    { k: "notifications", l: "Notifications", i: Bell, badgeKey: "notifications" },
     { k: "profile", l: "My profile", i: UserRound },
   ];
 
   return (
-    <main className="dashboard-layout">
-      <aside className="sidebar">
-        <span className="eyebrow">MY SPACE</span>
-        {nav.map((n) => (
+    <main className={collapsed ? "dashboard-layout is-collapsed" : "dashboard-layout"}>
+      <aside className={collapsed ? "sidebar is-collapsed" : "sidebar"}>
+        <div className="sidebar-header">
+          <span className="eyebrow">MY SPACE</span>
           <Button
-            key={n.k}
+            type="button"
             variant="ghost"
-            className={tab === n.k ? "selected" : ""}
-            onClick={() => setTab(n.k)}
+            size="icon"
+            className="sidebar-collapse-btn"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={() => setCollapsed((c) => !c)}
           >
-            <n.i />
-            {n.l}
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </Button>
-        ))}
+        </div>
+        {nav.map((n) => {
+          const Icon = n.i;
+          const count = n.badgeKey ? badgeCounts[n.badgeKey] : 0;
+          const badgeText = formatBadgeCount(count);
+          const ariaCount = n.badgeKey && count > 0 ? badgeAriaLabel(n.badgeKey, count) : undefined;
+          return (
+            <Button
+              key={n.k}
+              variant="ghost"
+              className={tab === n.k ? "selected" : ""}
+              title={collapsed ? (ariaCount ? `${n.l} (${ariaCount})` : n.l) : undefined}
+              aria-label={collapsed ? (ariaCount ? `${n.l}, ${ariaCount}` : n.l) : undefined}
+              onClick={() => setTab(n.k)}
+            >
+              <span className="sidebar-icon-wrap">
+                <Icon />
+                {collapsed && badgeText && (
+                  <span
+                    className={n.urgent ? "sidebar-badge-corner is-urgent" : "sidebar-badge-corner"}
+                    aria-label={ariaCount}
+                  >
+                    {badgeText}
+                  </span>
+                )}
+              </span>
+              <span className="sidebar-label">{n.l}</span>
+              {!collapsed && badgeText && (
+                <span
+                  className={n.urgent ? "sidebar-badge is-urgent" : "sidebar-badge"}
+                  aria-label={ariaCount}
+                >
+                  {badgeText}
+                </span>
+              )}
+            </Button>
+          );
+        })}
         {role !== "owner" && (
           <>
-            <Button variant="ghost" asChild>
+            <Button
+              variant="ghost"
+              title={collapsed ? "Explore stays" : undefined}
+              aria-label={collapsed ? "Explore stays" : undefined}
+              asChild
+            >
               <Link to="/explore">
-                <Search />
-                Explore stays
+                <span className="sidebar-icon-wrap">
+                  <Search />
+                </span>
+                <span className="sidebar-label">Explore stays</span>
               </Link>
             </Button>
-            <Button variant="ghost" asChild>
+            <Button
+              variant="ghost"
+              title={collapsed ? "Find roommates" : undefined}
+              aria-label={collapsed ? "Find roommates" : undefined}
+              asChild
+            >
               <Link to="/roommates">
-                <Users />
-                Find roommates
+                <span className="sidebar-icon-wrap">
+                  <Users />
+                </span>
+                <span className="sidebar-label">Find roommates</span>
               </Link>
             </Button>
           </>
         )}
         <Button
           variant="ghost"
+          title={collapsed ? "Log out" : undefined}
+          aria-label={collapsed ? "Log out" : undefined}
           onClick={async () => {
             const { error } = await supabase.auth.signOut();
             if (error) toast.error("Could not log out. Please try again.");
           }}
         >
-          <LogOut />
-          Log out
+          <span className="sidebar-icon-wrap">
+            <LogOut />
+          </span>
+          <span className="sidebar-label">Log out</span>
         </Button>
       </aside>
 
@@ -319,7 +421,8 @@ function Dashboard() {
                     <span className="grid h-5 w-5 place-items-center rounded-full bg-[var(--tint)] text-[var(--primary)]">
                       <Check className="h-3 w-3" />
                     </span>
-                    Profile {profile.institution_id ? "connected to your campus" : "needs a few details"}
+                    Profile{" "}
+                    {profile.institution_id ? "connected to your campus" : "needs a few details"}
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground">
                     <span className="grid h-5 w-5 place-items-center rounded-full bg-[var(--tint)] text-[var(--primary)]">
@@ -331,7 +434,9 @@ function Dashboard() {
                     <span className="grid h-5 w-5 place-items-center rounded-full bg-[var(--tint)] text-[var(--primary)]">
                       <Check className="h-3 w-3" />
                     </span>
-                    {role === "owner" ? "Add photos to get better enquiries" : "Set preferences to improve roommate matches"}
+                    {role === "owner"
+                      ? "Add photos to get better enquiries"
+                      : "Set preferences to improve roommate matches"}
                   </div>
                 </div>
               </GlowCard>
@@ -341,14 +446,50 @@ function Dashboard() {
                 <div className="mt-4 space-y-3">
                   {(role === "owner"
                     ? [
-                        { label: "Check enquiries", description: "Reply while students are deciding.", to: null, tab: "enquiries", icon: Inbox },
-                        { label: "Messages", description: "Keep conversations in one place.", to: null, tab: "messages", icon: MessageCircle },
-                        { label: "Your profile", description: "Update details and verification.", to: null, tab: "profile", icon: UserRound },
+                        {
+                          label: "Check enquiries",
+                          description: "Reply while students are deciding.",
+                          to: null,
+                          tab: "enquiries",
+                          icon: Inbox,
+                        },
+                        {
+                          label: "Messages",
+                          description: "Keep conversations in one place.",
+                          to: null,
+                          tab: "messages",
+                          icon: MessageCircle,
+                        },
+                        {
+                          label: "Your profile",
+                          description: "Update details and verification.",
+                          to: null,
+                          tab: "profile",
+                          icon: UserRound,
+                        },
                       ]
                     : [
-                        { label: "Saved homes", description: "Compare places you liked.", to: null, tab: "saved", icon: Heart },
-                        { label: "Messages", description: "Follow up with owners and roommates.", to: null, tab: "messages", icon: MessageCircle },
-                        { label: "Find roommates", description: "Meet students with a similar routine.", to: "/roommates" as const, tab: null, icon: Users },
+                        {
+                          label: "Saved homes",
+                          description: "Compare places you liked.",
+                          to: null,
+                          tab: "saved",
+                          icon: Heart,
+                        },
+                        {
+                          label: "Messages",
+                          description: "Follow up with owners and roommates.",
+                          to: null,
+                          tab: "messages",
+                          icon: MessageCircle,
+                        },
+                        {
+                          label: "Find roommates",
+                          description: "Meet students with a similar routine.",
+                          to: "/roommates" as const,
+                          tab: null,
+                          icon: Users,
+                        },
                       ]
                   ).map((item) => {
                     const Icon = item.icon;
@@ -358,8 +499,12 @@ function Dashboard() {
                           <Icon className="h-4 w-4" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-foreground">{item.label}</span>
-                          <span className="block text-xs text-muted-foreground">{item.description}</span>
+                          <span className="block text-sm font-semibold text-foreground">
+                            {item.label}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {item.description}
+                          </span>
                         </span>
                         <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
                       </>
@@ -388,7 +533,11 @@ function Dashboard() {
             </div>
 
             <div className="mt-8">
-              {role === "owner" ? <OwnerProperties profile={profile} /> : <ShareRoom profile={profile} />}
+              {role === "owner" ? (
+                <OwnerProperties profile={profile} />
+              ) : (
+                <ShareRoom profile={profile} />
+              )}
             </div>
           </>
         ) : tab === "share" ? (
@@ -454,4 +603,3 @@ function Dashboard() {
     </main>
   );
 }
-

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { useAccount } from "@/features/account";
 import { useRecordUpdates } from "@/hooks/use-record-updates";
 export function Requests() {
   const { user } = useAccount();
+  const qc = useQueryClient();
   const query = useQuery({
     queryKey: ["requests", user?.id],
     enabled: !!user,
@@ -41,7 +42,9 @@ export function Requests() {
     if (error) toast.error(error.message);
     else {
       toast.success(`Request ${decision}.`);
-      query.refetch();
+      await query.refetch();
+      await qc.invalidateQueries({ queryKey: ["sidebar-counts"] });
+      await qc.invalidateQueries({ queryKey: ["stats"] });
     }
   }
   return (
@@ -54,11 +57,22 @@ export function Requests() {
         </div>
       </div>
       {query.isPending ? (
-        <div className="record-list">{[0,1,2].map(i => <div key={i} className="record"><div className="space-y-2 flex-1"><div className="h-5 w-36 rounded bg-muted animate-pulse" /><div className="h-4 w-52 rounded bg-muted animate-pulse" /></div></div>)}</div>
+        <div className="record-list">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="record">
+              <div className="space-y-2 flex-1">
+                <div className="h-5 w-36 rounded bg-muted animate-pulse" />
+                <div className="h-4 w-52 rounded bg-muted animate-pulse" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : query.isError ? (
         <div className="error-state flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <span>Couldn't load requests.</span>
-          <Button variant="outline" onClick={() => query.refetch()}>Try again</Button>
+          <Button variant="outline" onClick={() => query.refetch()}>
+            Try again
+          </Button>
         </div>
       ) : query.data?.length ? (
         <div className="record-list">
@@ -66,8 +80,14 @@ export function Requests() {
             <div className="record" key={r.id}>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <h3 className="m-0">{r.sender_id === user?.id ? "Request sent" : "Request received"}</h3>
-                  <span className={`status-badge ${r.status === "accepted" ? "status-available" : ""}`}>{r.status}</span>
+                  <h3 className="m-0">
+                    {r.sender_id === user?.id ? "Request sent" : "Request received"}
+                  </h3>
+                  <span
+                    className={`status-badge ${r.status === "accepted" ? "status-available" : ""}`}
+                  >
+                    {r.status}
+                  </span>
                 </div>
                 <p className="m-0">{new Date(r.created_at).toLocaleDateString()}</p>
               </div>
