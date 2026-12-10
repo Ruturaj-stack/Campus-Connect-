@@ -552,3 +552,83 @@ img { display: block; width: 100%; object-fit: cover; }
 
 
 
+
+/* CampusBot chat bubbles.
+   `p { color: var(--muted-foreground) }` above is UNLAYERED, and unlayered author
+   styles outrank every `@layer utilities` rule regardless of specificity. So the
+   Tailwind colour classes on the bubble (`text-[var(--chat-user-fg)]`) were
+   silently discarded and the inner <p> kept the muted grey from that global rule
+   - dark grey text on teal. These rules are unlayered as well and come later in
+   the file, so they win; the `*` inheritance then covers markdown children
+   (p, span, strong, em, li, a, code).
+   Contrast: user 5.19:1 light / 8.15:1 dark, bot 15.4:1 light / 13.2:1 dark. */
+:root {
+  --chat-user-bg: #0b7a73;
+  --chat-user-fg: #ffffff;
+  --chat-bot-bg: var(--surface);
+  --chat-bot-fg: var(--foreground);
+}
+
+.dark {
+  --chat-user-bg: #2bc4b8;
+  --chat-user-fg: #0c1b1c;
+}
+
+.chat-bubble-user,
+.chat-bubble-bot {
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble-user {
+  background-color: var(--chat-user-bg);
+  color: var(--chat-user-fg);
+  border-bottom-right-radius: 4px;
+}
+
+.chat-bubble-bot {
+  background-color: var(--chat-bot-bg);
+  color: var(--chat-bot-fg);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-bubble-user *,
+.chat-bubble-bot * {
+  color: inherit;
+}
+
+.chat-bubble-user a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-bubble-bot a {
+  color: var(--primary-strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-bubble-user code,
+.chat-bubble-bot code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* Timestamps/captions inside a bubble: dimmed own foreground, never grey.
+   90% keeps the light theme at 4.54:1 (85% would drop to 4.22:1). */
+.chat-bubble-user .chat-meta {
+  color: color-mix(in srgb, var(--chat-user-fg) 90%, transparent);
+}
+
+.chat-bubble-bot .chat-meta {
+  color: color-mix(in srgb, var(--chat-bot-fg) 85%, transparent);
+}

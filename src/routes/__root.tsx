@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { AccountProvider } from "@/features/account";
 import { Header, Footer } from "@/components/campus/shell";
+import { ChatWidgetMount } from "@/components/chat/ChatWidgetMount";
 import { Toaster } from "@/components/ui/sonner";
 import { registerOffline } from "@/lib/offline";
 
@@ -138,6 +139,7 @@ function RootComponent() {
         <Header />
         <Outlet />
         <Footer />
+        <ChatWidgetMount />
         <Toaster />
       </AccountProvider>
     </QueryClientProvider>
