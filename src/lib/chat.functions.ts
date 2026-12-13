@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { ChatListing } from "./chat-listing";
+import { LLM_MISSING_KEY_MESSAGE, llmApiKey, warnIfLlmKeyMissing } from "./llm-config.server";
 
 const MAX_MESSAGES = 10;
 const MAX_CHARS = 500;
@@ -62,11 +63,11 @@ function callsOf(parts: GeminiPart[]): ToolCall[] {
 }
 
 async function callModel(contents: GeminiContent[], withTools: boolean): Promise<GeminiPart[]> {
-  const apiKey = process.env["LLM_API_KEY"];
+  const apiKey = llmApiKey();
   const model = (process.env["LLM_MODEL"] || DEFAULT_MODEL).replace(/^models\//, "");
   if (!apiKey) {
-    console.error("[chat] LLM_API_KEY is missing");
-    throw new Error("CampusBot isn't available right now. Please try again later.");
+    warnIfLlmKeyMissing();
+    throw new Error(LLM_MISSING_KEY_MESSAGE);
   }
 
   const body: Record<string, unknown> = {
@@ -141,6 +142,12 @@ export const chat = createServerFn({ method: "POST" })
   .inputValidator(chatInput)
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
+    // Report a missing key as a normal chat reply so the widget can show a friendly
+    // setup message instead of an error state.
+    if (warnIfLlmKeyMissing()) {
+      return { reply: LLM_MISSING_KEY_MESSAGE, listings: [] as ChatListing[] };
+    }
+
     if (!allowMessage(context.userId)) {
       throw new Error("You're sending messages too quickly. Please wait a minute and try again.");
     }

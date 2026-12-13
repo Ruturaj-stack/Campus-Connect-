@@ -2,6 +2,10 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { warnIfLlmKeyMissing } from "./lib/llm-config.server";
+
+// Surface missing optional config (CampusBot) once at startup. Never logs secret values.
+warnIfLlmKeyMissing();
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
