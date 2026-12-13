@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { DoorOpen, Flag } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +28,7 @@ function SharedCardSkeleton() {
 
 function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
   const { user } = useAccount();
+  const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   async function request() {
     if (!user) return;
@@ -37,7 +38,10 @@ function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
       .insert({ sender_id: user.id, recipient_id: post.user_id, post_id: post.id });
     setBusy(false);
     if (error) toast.error(error.message);
-    else toast.success("Room request sent.");
+    else {
+      toast.success("Room request sent.");
+      void qc.invalidateQueries({ queryKey: ["requests"] });
+    }
   }
   async function report() {
     if (!user) return;
@@ -67,7 +71,9 @@ function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
         <span className="property-type">Student-shared space</span>
       </div>
       <div className="property-meta">
-        <span>{post.capacity} {post.capacity === 1 ? "bed" : "beds"} available</span>
+        <span>
+          {post.capacity} {post.capacity === 1 ? "bed" : "beds"} available
+        </span>
         <span>{post.available_from ? `From ${post.available_from}` : "Available now"}</span>
       </div>
       <h3>{post.location}</h3>
@@ -75,16 +81,28 @@ function SharedCard({ post }: { post: Row<"room_sharing_posts"> }) {
       {post.facilities.length > 0 && (
         <div className="px-5 pb-1 flex gap-2 flex-wrap">
           {post.facilities.map((f) => (
-            <Badge key={f} variant="secondary" className="normal-case tracking-normal font-semibold">{f}</Badge>
+            <Badge
+              key={f}
+              variant="secondary"
+              className="normal-case tracking-normal font-semibold"
+            >
+              {f}
+            </Badge>
           ))}
         </div>
       )}
-      {post.preferences && <p className="text-sm text-muted-foreground mt-2"><span className="font-semibold text-foreground">Looking for:</span> {post.preferences}</p>}
+      {post.preferences && (
+        <p className="text-sm text-muted-foreground mt-2">
+          <span className="font-semibold text-foreground">Looking for:</span> {post.preferences}
+        </p>
+      )}
       <div className="property-price">
         ₹{post.rent.toLocaleString("en-IN")}
         <span>/ person / month</span>
       </div>
-      <p className="px-5 pb-1 text-sm text-muted-foreground mt-0">Deposit ₹{post.deposit.toLocaleString("en-IN")}</p>
+      <p className="px-5 pb-1 text-sm text-muted-foreground mt-0">
+        Deposit ₹{post.deposit.toLocaleString("en-IN")}
+      </p>
       <div className="px-5 pb-5 pt-3 flex gap-2 flex-wrap items-center">
         {user && post.user_id !== user.id ? (
           <>
@@ -137,7 +155,9 @@ export function SharedStays({
   }, [query.data, onCount]);
   return query.isPending ? (
     <div className="property-grid" aria-label="Loading shared rooms">
-      {[0, 1, 2].map((i) => <SharedCardSkeleton key={i} />)}
+      {[0, 1, 2].map((i) => (
+        <SharedCardSkeleton key={i} />
+      ))}
     </div>
   ) : query.isError ? (
     <div className="error-state flex flex-col sm:flex-row sm:items-center justify-between gap-4">

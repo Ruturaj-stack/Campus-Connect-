@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Flag,
@@ -42,6 +42,7 @@ const MAX_BUDGET = 40000;
 
 function Roommates() {
   const { user } = useAccount();
+  const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [maxBudget, setMaxBudget] = useState(MAX_BUDGET);
   const [sameFood, setSameFood] = useState(false);
@@ -97,7 +98,10 @@ function Roommates() {
       .from("roommate_requests")
       .insert({ sender_id: user.id, recipient_id: id });
     if (error) toast.error(error.message);
-    else toast.success("Request sent", { description: "We'll let you know when they reply." });
+    else {
+      toast.success("Request sent", { description: "We'll let you know when they reply." });
+      void qc.invalidateQueries({ queryKey: ["requests"] });
+    }
   }
 
   async function block(id: string) {
@@ -238,7 +242,9 @@ function Roommates() {
       ) : people.isError ? (
         <div className="error-state flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <span>Couldn't load roommates right now.</span>
-          <Button variant="outline" onClick={() => people.refetch()}>Try again</Button>
+          <Button variant="outline" onClick={() => people.refetch()}>
+            Try again
+          </Button>
         </div>
       ) : filtered.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -394,6 +400,3 @@ function Roommates() {
     </div>
   );
 }
-
-
-

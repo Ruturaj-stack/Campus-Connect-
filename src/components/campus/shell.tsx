@@ -48,7 +48,7 @@ export function Logo() {
   return (
     <Link to="/" className="wordmark" aria-label="Home">
       <span className="logo-symbol" aria-hidden="true">
-        <House size={20} strokeWidth={1.8} />
+        <House size={21} strokeWidth={2} />
       </span>
       {BRAND_WORDMARK[0]}
       <span className="wordmark-light">{BRAND_WORDMARK[1]}</span>

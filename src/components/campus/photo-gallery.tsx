@@ -190,6 +190,8 @@ export function DetailPhotoGallery({
           <img
             src={current}
             alt={`${alt} — photo ${safeIndex + 1} of ${urls.length}`}
+            loading={safeIndex === 0 ? "eager" : "lazy"}
+            fetchPriority={safeIndex === 0 ? "high" : "auto"}
             decoding="async"
             onClick={() => setLightboxOpen(true)}
             onError={() => setFailed((prev) => ({ ...prev, [current]: true }))}

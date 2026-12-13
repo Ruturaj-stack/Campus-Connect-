@@ -173,6 +173,7 @@ function Dashboard() {
       </div>
     );
 
+  const savedCount = saved.data ? saved.data.length : (stats.data?.saved ?? 0);
   const { profile, role } = details.data;
   const admin = role === "college_admin" || role === "super_admin";
   const needsProfile = (!admin && !profile.institution_id) || onboarding;
@@ -562,7 +563,15 @@ function Dashboard() {
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <span className="eyebrow">SHORTLIST</span>
-                <h2 className="mt-2 text-2xl font-bold">Saved homes.</h2>
+                <div className="mt-2 flex flex-wrap items-center gap-2.5">
+                  <h2 className="m-0 text-2xl font-bold">Saved homes.</h2>
+                  <span
+                    className="inline-flex min-w-7 items-center justify-center rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs font-bold tabular-nums text-foreground"
+                    aria-label={`${savedCount} saved ${savedCount === 1 ? "home" : "homes"}`}
+                  >
+                    {savedCount}
+                  </span>
+                </div>
               </div>
               <Link
                 to="/explore"

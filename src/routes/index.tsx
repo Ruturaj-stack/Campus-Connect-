@@ -354,7 +354,7 @@ function Home() {
             eyebrow="Why students use it"
             title="Built for the real NMITD search."
             description="Small things that save time, money, and stress when you’re moving."
-            align="center"
+            align="left"
           />
           <div className="bento-grid">
             <Reveal className="bento-card bento-featured">
