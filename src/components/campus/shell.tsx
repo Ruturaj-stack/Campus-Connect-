@@ -3,6 +3,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowUpRight, Menu, X, House, Instagram, Mail, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account";
+import { BRAND_NAME, BRAND_TAGLINE, BRAND_WORDMARK } from "@/lib/brand";
 
 function applyTheme(theme: "light" | "dark") {
   document.documentElement.classList.toggle("dark", theme === "dark");
@@ -45,17 +46,21 @@ function ThemeToggle() {
 
 export function Logo() {
   return (
-    <Link to="/" className="wordmark" aria-label="CampusConnect home">
+    <Link to="/" className="wordmark" aria-label="Home">
       <span className="logo-symbol" aria-hidden="true">
         <House size={20} strokeWidth={1.8} />
       </span>
-      campus<span className="wordmark-light">connect</span>
-      <span className="logo-dot" aria-hidden="true">.</span>
+      {BRAND_WORDMARK[0]}
+      <span className="wordmark-light">{BRAND_WORDMARK[1]}</span>
+      <span className="logo-dot" aria-hidden="true">
+        .
+      </span>
     </Link>
   );
 }
 
 const navItems = [
+  { to: "/", label: "Home" },
   { to: "/explore", label: "Explore stays" },
   { to: "/roommates", label: "Find roommates" },
   { to: "/how-it-works", label: "How it works" },
@@ -66,6 +71,7 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const { user } = useAccount();
   const location = useLocation();
+  const isActive = (to: string) => location.pathname === to;
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -75,7 +81,8 @@ export function Header() {
             <Link
               key={item.to}
               to={item.to}
-              className={location.pathname === item.to ? "active" : ""}
+              className={isActive(item.to) ? "active" : ""}
+              aria-current={isActive(item.to) ? "page" : undefined}
               onClick={() => setOpen(false)}
             >
               {item.label}
@@ -113,7 +120,12 @@ export function Header() {
               <Link
                 key={item.to}
                 to={item.to}
-                className="text-sm font-semibold text-muted-foreground hover:text-foreground py-1"
+                className={
+                  isActive(item.to)
+                    ? "py-1 text-sm font-semibold text-[var(--primary)] underline decoration-[var(--primary)] decoration-2 underline-offset-4"
+                    : "py-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                }
+                aria-current={isActive(item.to) ? "page" : undefined}
                 onClick={() => setOpen(false)}
               >
                 {item.label}
@@ -140,9 +152,8 @@ export function Footer() {
         <div>
           <Logo />
           <p>
-            Find your space. Find your people.
-            <br />
-            A better beginning, together.
+            {BRAND_TAGLINE}
+            <br />A better beginning, together.
           </p>
         </div>
         <div>
@@ -152,7 +163,7 @@ export function Footer() {
           <Link to="/dashboard">Share a room</Link>
         </div>
         <div>
-          <span className="eyebrow">CAMPUSCONNECT</span>
+          <span className="eyebrow">{BRAND_NAME.toUpperCase()}</span>
           <Link to="/about">Our story</Link>
           <Link to="/how-it-works">How it works</Link>
           <Link to="/auth">For property owners</Link>
@@ -163,14 +174,16 @@ export function Footer() {
             <Instagram size={16} />
             Our community
           </a>
-          <a href="mailto:hello@campusconnect.local">
+          <a href="mailto:hello@campnest.local">
             <Mail size={16} />
             Get in touch
           </a>
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} CampusConnect</span>
+        <span>
+          © {new Date().getFullYear()} {BRAND_NAME}
+        </span>
         <span>Made for your next chapter.</span>
         <Link to="/privacy">Privacy &amp; safety</Link>
       </div>

@@ -1,6 +1,6 @@
 # Actual Cost Calculator
 
-CampusConnect's Actual Cost Calculator computes the true monthly and total stay cost of a student accommodation beyond its listed base rent.
+CampNest's Actual Cost Calculator computes the true monthly and total stay cost of a student accommodation beyond its listed base rent.
 
 ## Data Model
 

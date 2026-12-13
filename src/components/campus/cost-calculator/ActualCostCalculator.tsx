@@ -1,26 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  Check,
-  Copy,
-  Flag,
-  Lock,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { AlertTriangle, Check, Copy, Flag, Lock, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -34,12 +20,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
 import { useCostCalculator } from "@/hooks/use-cost-calculator";
 import { usePropertiesCosts, usePropertyCosts } from "@/hooks/use-property-costs";
-import {
-  calculateActualCost,
-  createFallbackPropertyCosts,
-} from "@/lib/costCalculator";
+import { calculateActualCost, createFallbackPropertyCosts } from "@/lib/costCalculator";
 import { formatINR } from "@/lib/costConfig";
 import { errorMessage } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 import { CalculatorControls } from "./CalculatorControls";
 import { CostBreakdownChart } from "./CostBreakdownChart";
 import { CostLineItem } from "./CostLineItem";
@@ -82,24 +66,18 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
       if (error) throw error;
       return (data ?? [])
         .map((row) => row.properties)
-        .filter(
-          (p): p is NonNullable<typeof p> => p !== null && p.id !== property.id,
-        );
+        .filter((p): p is NonNullable<typeof p> => p !== null && p.id !== property.id);
     },
   });
 
-  const savedIds = useMemo(
-    () => (savedQuery.data ?? []).map((p) => p.id),
-    [savedQuery.data],
-  );
+  const savedIds = useMemo(() => (savedQuery.data ?? []).map((p) => p.id), [savedQuery.data]);
   const savedCostsQuery = usePropertiesCosts(savedIds);
 
   const comparisons = useMemo(() => {
     const list = savedQuery.data ?? [];
     const costMap = savedCostsQuery.data ?? {};
     return list.map((savedProp) => {
-      const propCosts =
-        costMap[savedProp.id] ?? createFallbackPropertyCosts(savedProp);
+      const propCosts = costMap[savedProp.id] ?? createFallbackPropertyCosts(savedProp);
       const propResult = calculateActualCost(propCosts, inputs);
       return {
         property: savedProp,
@@ -112,7 +90,7 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
   async function handleCopySummary() {
     if (!result) return;
     const lines = [
-      `CampusConnect Actual Cost Estimate — ${property.name}`,
+      `${BRAND_NAME} Actual Cost Estimate — ${property.name}`,
       `Listed Rent: ${formatINR(result.listedRent)}/mo`,
       `Effective Monthly Cost (${result.stayDurationMonths} mo): ${formatINR(result.effectiveMonthlyCost)}/mo`,
       `Hidden Cost Gap: ${result.hiddenCostGap >= 0 ? "+" : ""}${formatINR(result.hiddenCostGap)}/mo (${result.hiddenCostGapPercent}%)`,
@@ -149,7 +127,8 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
         reporter_id: user.id,
         property_id: property.id,
         institution_id: property.institution_id,
-        reason: "Missing or incomplete actual cost breakdown (utilities, deposit terms, or extra charges).",
+        reason:
+          "Missing or incomplete actual cost breakdown (utilities, deposit terms, or extra charges).",
       });
       if (error) throw error;
       setFlagged(true);
@@ -263,7 +242,7 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
           <CardHeader className="pb-4">
             <CardTitle className="text-base">Your stay &amp; lifestyle inputs</CardTitle>
             <CardDescription className="text-xs">
-              Saved automatically to personalize all listings across CampusConnect.
+              Saved automatically to personalize all listings across {BRAND_NAME}.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -323,7 +302,10 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
               {result.lockedInDeposit > 0 && (
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-md bg-secondary/70 px-3 py-2 text-xs">
                   <span className="flex items-center gap-2 text-foreground">
-                    <Lock className="h-3.5 w-3.5 text-[var(--primary-strong)] shrink-0" aria-hidden="true" />
+                    <Lock
+                      className="h-3.5 w-3.5 text-[var(--primary-strong)] shrink-0"
+                      aria-hidden="true"
+                    />
                     <span>
                       <strong>{formatINR(result.lockedInDeposit)}</strong> refundable deposit
                       (locked-in money, returned at move-out)
@@ -398,7 +380,10 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
             <CardContent>
               {!user ? (
                 <p className="text-xs text-muted-foreground">
-                  <Link to="/auth" className="text-[var(--primary-strong)] underline underline-offset-4">
+                  <Link
+                    to="/auth"
+                    className="text-[var(--primary-strong)] underline underline-offset-4"
+                  >
                     Sign in
                   </Link>{" "}
                   and save properties to compare their real monthly costs here.
@@ -408,7 +393,10 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
               ) : comparisons.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
                   You haven&apos;t saved other stays yet. Tap the heart icon on listings in{" "}
-                  <Link to="/explore" className="text-[var(--primary-strong)] underline underline-offset-4">
+                  <Link
+                    to="/explore"
+                    className="text-[var(--primary-strong)] underline underline-offset-4"
+                  >
                     Explore stays
                   </Link>{" "}
                   to compare them here.
@@ -487,4 +475,3 @@ export function ActualCostCalculator({ property }: ActualCostCalculatorProps) {
     </section>
   );
 }
-

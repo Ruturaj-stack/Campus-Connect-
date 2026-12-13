@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { propertyTypes } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 import type { ChatListing } from "./chat-listing";
 
 /** Gemini function declarations for CampusBot's read-only tools. */
 export const TOOL_DECLARATIONS = [
   {
     name: "search_listings",
-    description:
-      "Search approved CampusConnect listings near NMITD for rooms, PGs, flats, rent or availability. Returns at most 5 listings with id, title, rent, area and highlights. Listings do not record gender preference.",
+    description: `Search approved ${BRAND_NAME} listings near NMITD for rooms, PGs, flats, rent or availability. Returns at most 5 listings with id, title, rent, area and highlights. Listings do not record gender preference.`,
     parameters: {
       type: "object",
       properties: {
@@ -51,8 +51,7 @@ export const TOOL_DECLARATIONS = [
 const HELP: Record<string, string> = {
   post: "Sign in with an owner account, open Dashboard, choose Your properties, then Add property. Add rent, deposit, amenities and real photos, then submit. It appears publicly after institution review.",
   save: "Tap the heart on any listing to save it. On a listing page use Compare to add up to 3 stays. Find saved homes and comparisons in your Dashboard.",
-  contact:
-    "Open the listing and use the enquiry box under Message the owner. Your message reaches the owner through CampusConnect; your contact details stay private until you choose to share them.",
+  contact: `Open the listing and use the enquiry box under Message the owner. Your message reaches the owner through ${BRAND_NAME}; your contact details stay private until you choose to share them.`,
   roommate:
     "Open Find roommates to meet verified students from your institution. Compare budget, food, sleep schedule and lifestyle, then send a request. You can also share a room from your Dashboard.",
   safety:

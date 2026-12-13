@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { ChatListing } from "./chat-listing";
 import { LLM_MISSING_KEY_MESSAGE, llmApiKey, warnIfLlmKeyMissing } from "./llm-config.server";
+import { BRAND_NAME } from "./brand";
 
 const MAX_MESSAGES = 10;
 const MAX_CHARS = 500;
@@ -24,12 +25,11 @@ type GeminiPart = Record<string, unknown>;
 type GeminiContent = { role: "user" | "model"; parts: GeminiPart[] };
 type ToolCall = { name: string; args: unknown };
 
-const FALLBACK =
-  "I couldn't find an answer for that. Try asking about rooms, roommates, or using CampusConnect.";
+const FALLBACK = `I couldn't find an answer for that. Try asking about rooms, roommates, or using ${BRAND_NAME}.`;
 
-const SYSTEM_PROMPT = `You are CampusBot, the friendly assistant for CampusConnect, a student accommodation and roommate platform for NMITD students in Dombivli.
+const SYSTEM_PROMPT = `You are CampusBot, the friendly assistant for ${BRAND_NAME}, a student accommodation and roommate platform for NMITD students in Dombivli.
 Rules:
-- Only help with student accommodation near NMITD, roommates, moving to a new city, and using CampusConnect. Politely refuse unrelated topics.
+- Only help with student accommodation near NMITD, roommates, moving to a new city, and using ${BRAND_NAME}. Politely refuse unrelated topics.
 - Never invent listings, prices, areas, availability, or features. Call search_listings for listing requests and get_platform_help for platform questions.
 - Always call search_listings before saying anything about available rooms, even if the area seems far from Dombivli. Never claim "no rooms" without a tool result.
 - If no listings match, say so clearly and suggest changing the area, budget, or amenities.
@@ -107,7 +107,7 @@ async function callModel(contents: GeminiContent[], withTools: boolean): Promise
   const feedback = payload["promptFeedback"];
   if (isRecord(feedback) && typeof feedback["blockReason"] === "string") {
     throw new Error(
-      "I can't help with that request. Try asking about rooms, roommates, or CampusConnect.",
+      `I can't help with that request. Try asking about rooms, roommates, or ${BRAND_NAME}.`,
     );
   }
 

@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 export const Route = createFileRoute("/how-it-works")({
   head: () =>
     pageHead(
       "How it works",
-      "Find accommodation, connect with compatible roommates, and get settled with CampusConnect.",
+      `Find accommodation, connect with compatible roommates, and get settled with ${BRAND_NAME}.`,
     ),
   component: How,
 });

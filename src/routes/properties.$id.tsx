@@ -43,6 +43,7 @@ import { useCompare } from "@/hooks/use-compare";
 import { usePropertiesCosts } from "@/hooks/use-property-costs";
 import { trackRecentlyViewed } from "@/lib/recently-viewed";
 import { pageHead } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 
 const PropertyMap = lazy(() => import("@/features/property-map"));
 
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/properties/$id")({
   head: () =>
     pageHead(
       "Student stay details",
-      "Photos, rent, deposit, amenities and availability for this CampusConnect stay.",
+      `Photos, rent, deposit, amenities and availability for this ${BRAND_NAME} stay.`,
     ),
   component: Detail,
   loader: ({ context, params }) => context.queryClient.ensureQueryData(propertyOptions(params.id)),
@@ -399,8 +400,8 @@ function Detail() {
               <p className="text-sm text-muted-foreground">
                 Listed by{" "}
                 <span className="font-medium text-foreground">{p.owner || "the owner"}</span>. Visit
-                in person and confirm the rent, deposit, and rules before paying anything.
-                CampusConnect never asks for payment on the platform.
+                in person and confirm the rent, deposit, and rules before paying anything.{" "}
+                {BRAND_NAME} never asks for payment on the platform.
               </p>
             </div>
           </div>
@@ -510,5 +511,3 @@ function Detail() {
     </div>
   );
 }
-
-

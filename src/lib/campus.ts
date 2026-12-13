@@ -1,4 +1,5 @@
 import type { Database } from "@/integrations/supabase/types";
+import { BRAND_NAME } from "@/lib/brand";
 export type Row<T extends keyof Database["public"]["Tables"]> =
   Database["public"]["Tables"][T]["Row"];
 export const propertyTypes = [
@@ -11,20 +12,25 @@ export const propertyTypes = [
 ];
 export function profileNextStep(accountRole: string, selectedRole: string): 2 | 3 {
   return accountRole === "student" || accountRole === "owner"
-    ? selectedRole === "student" ? 2 : 3
+    ? selectedRole === "student"
+      ? 2
+      : 3
     : 3;
 }
 export function errorMessage(error: unknown, fallback: string): string {
-  return error && typeof error === "object" && "message" in error && typeof error.message === "string"
+  return error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof error.message === "string"
     ? error.message
     : fallback;
 }
 export function pageHead(title: string, description: string) {
   return {
     meta: [
-      { title: `${title} | CampusConnect` },
+      { title: `${title} | ${BRAND_NAME}` },
       { name: "description", content: description },
-      { property: "og:title", content: `${title} | CampusConnect` },
+      { property: "og:title", content: `${title} | ${BRAND_NAME}` },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

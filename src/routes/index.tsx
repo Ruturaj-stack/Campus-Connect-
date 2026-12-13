@@ -30,6 +30,7 @@ import { CompatibilityRing } from "@/components/campus/compatibility-ring";
 import { institutionsOptions, propertiesOptions } from "@/features/data";
 import { usePropertiesCosts } from "@/hooks/use-property-costs";
 import { pageHead } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
   head: () =>
@@ -55,7 +56,7 @@ const safetyChecklist = [
 
 const faqs = [
   [
-    "Is CampusConnect only for NMITD students?",
+    `Is ${BRAND_NAME} only for NMITD students?`,
     "It's built around NMITD and nearby areas in Dombivli first, so the listings and roommate matches stay relevant to your actual commute.",
   ],
   [
@@ -95,7 +96,11 @@ function Home() {
   const stats = [
     { value: approved.length, label: "Rooms listed", suffix: "" },
     { value: institutions.data?.length ?? 0, label: "Campuses covered", suffix: "" },
-    { value: approved.filter((p) => p.amenities?.length).length, label: "Listings with details", suffix: "" },
+    {
+      value: approved.filter((p) => p.amenities?.length).length,
+      label: "Listings with details",
+      suffix: "",
+    },
   ].filter((s) => s.value > 0);
 
   return (
@@ -147,7 +152,11 @@ function Home() {
                 <House />
                 <div>
                   <label htmlFor="home-type">Room type</label>
-                  <select id="home-type" value={type} onChange={(event) => setType(event.target.value)}>
+                  <select
+                    id="home-type"
+                    value={type}
+                    onChange={(event) => setType(event.target.value)}
+                  >
                     <option value="">Any type</option>
                     <option>PG</option>
                     <option>Private room</option>
@@ -161,7 +170,11 @@ function Home() {
                 <Wallet />
                 <div>
                   <label htmlFor="home-budget">Max budget</label>
-                  <select id="home-budget" value={budget} onChange={(event) => setBudget(event.target.value)}>
+                  <select
+                    id="home-budget"
+                    value={budget}
+                    onChange={(event) => setBudget(event.target.value)}
+                  >
                     <option value="">Any budget</option>
                     <option value="5000">Up to ₹5,000</option>
                     <option value="8000">Up to ₹8,000</option>
@@ -178,15 +191,24 @@ function Home() {
 
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
+                <ShieldCheck
+                  className="h-4 w-4 shrink-0 text-[var(--primary-strong)]"
+                  aria-hidden="true"
+                />
                 Listings reviewed before going live
               </span>
               <span className="inline-flex items-center gap-2">
-                <Users className="h-4 w-4 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
+                <Users
+                  className="h-4 w-4 shrink-0 text-[var(--primary-strong)]"
+                  aria-hidden="true"
+                />
                 Roommate matching for students
               </span>
               <span className="inline-flex items-center gap-2">
-                <BadgeCheck className="h-4 w-4 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
+                <BadgeCheck
+                  className="h-4 w-4 shrink-0 text-[var(--primary-strong)]"
+                  aria-hidden="true"
+                />
                 No broker fee
               </span>
             </div>
@@ -208,12 +230,16 @@ function Home() {
                     costsLoading={costsQuery.isPending}
                     className="hero-feature-card"
                   />
-                  <p className="mt-3 mb-0 px-1 text-[12px] text-muted-foreground">Near campus · approved listings for NMITD students</p>
+                  <p className="mt-3 mb-0 px-1 text-[12px] text-muted-foreground">
+                    Near campus · approved listings for NMITD students
+                  </p>
                 </div>
               ) : (
                 <div className="rounded-[16px] border border-border bg-[var(--surface)] p-6 shadow-[var(--shadow-card)]">
                   <div className="pattern-teal aspect-[4/3] rounded-[12px] border border-border" />
-                  <p className="mt-4 font-semibold text-foreground">Rooms near NMITD will show up here.</p>
+                  <p className="mt-4 font-semibold text-foreground">
+                    Rooms near NMITD will show up here.
+                  </p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Owners can list a place and students can find it, no middleman.
                   </p>
@@ -251,9 +277,21 @@ function Home() {
           />
           <div className="steps-grid">
             {[
-              { icon: Search, title: "Search near campus", text: "Filter by area, budget, and room type. See what’s actually available near NMITD." },
-              { icon: MessageCircle, title: "Talk and visit", text: "Message the owner or check details, then visit the place before you decide." },
-              { icon: House, title: "Move in with clarity", text: "Know the rent, deposit, and rules upfront so there are no awkward surprises later." },
+              {
+                icon: Search,
+                title: "Search near campus",
+                text: "Filter by area, budget, and room type. See what’s actually available near NMITD.",
+              },
+              {
+                icon: MessageCircle,
+                title: "Talk and visit",
+                text: "Message the owner or check details, then visit the place before you decide.",
+              },
+              {
+                icon: House,
+                title: "Move in with clarity",
+                text: "Know the rent, deposit, and rules upfront so there are no awkward surprises later.",
+              },
             ].map((step, index) => (
               <Reveal key={step.title} className="step-card">
                 <span className="step-number">0{index + 1}</span>
@@ -273,7 +311,11 @@ function Home() {
           eyebrow="Featured rooms"
           title="A few places to start."
           description="Real listings from the community. Photos and details come straight from owners."
-          action={<Link to="/explore">See all rooms <ArrowUpRight size={15} /></Link>}
+          action={
+            <Link to="/explore">
+              See all rooms <ArrowUpRight size={15} />
+            </Link>
+          }
         />
         {listings.isPending ? (
           <ListingGridSkeleton count={3} />
@@ -316,9 +358,14 @@ function Home() {
           />
           <div className="bento-grid">
             <Reveal className="bento-card bento-featured">
-              <div className="bento-icon"><ShieldCheck size={20} /></div>
+              <div className="bento-icon">
+                <ShieldCheck size={20} />
+              </div>
               <h3>Checked before you see it</h3>
-              <p>Listings are reviewed before they appear. That means fewer fake photos and less wasted travel.</p>
+              <p>
+                Listings are reviewed before they appear. That means fewer fake photos and less
+                wasted travel.
+              </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Tag tone="teal">Reviewed</Tag>
                 <Tag tone="neutral">Owner details</Tag>
@@ -326,29 +373,49 @@ function Home() {
               </div>
             </Reveal>
             <Reveal className="bento-card">
-              <div className="bento-icon"><Wallet size={20} /></div>
+              <div className="bento-icon">
+                <Wallet size={20} />
+              </div>
               <h3>Clear monthly cost</h3>
               <p>Rent is shown upfront. Compare places without guessing the basics.</p>
             </Reveal>
             <Reveal className="bento-card">
-              <div className="bento-icon"><Bus size={20} /></div>
+              <div className="bento-icon">
+                <Bus size={20} />
+              </div>
               <h3>Near your daily route</h3>
               <p>Search by local areas around Dombivli so your commute to NMITD stays sane.</p>
             </Reveal>
             <Reveal className="bento-card bento-wide">
-              <div className="bento-icon"><Users size={20} /></div>
+              <div className="bento-icon">
+                <Users size={20} />
+              </div>
               <h3>Roommates, not randoms</h3>
-              <p>Find someone who matches your budget, routine, and food habits before you share a room.</p>
+              <p>
+                Find someone who matches your budget, routine, and food habits before you share a
+                room.
+              </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <span className="tag tag-neutral"><Coffee size={12} /> Lifestyle</span>
-                <span className="tag tag-neutral"><Moon size={12} /> Sleep routine</span>
-                <span className="tag tag-neutral"><Wallet size={12} /> Budget</span>
+                <span className="tag tag-neutral">
+                  <Coffee size={12} /> Lifestyle
+                </span>
+                <span className="tag tag-neutral">
+                  <Moon size={12} /> Sleep routine
+                </span>
+                <span className="tag tag-neutral">
+                  <Wallet size={12} /> Budget
+                </span>
               </div>
             </Reveal>
             <Reveal className="bento-card bento-wide">
-              <div className="bento-icon"><HeartHandshake size={20} /></div>
+              <div className="bento-icon">
+                <HeartHandshake size={20} />
+              </div>
               <h3>Made by students, for students</h3>
-              <p>CampusConnect started as a simple fix for a real NMITD problem: finding a decent room shouldn’t depend on luck.</p>
+              <p>
+                {BRAND_NAME} started as a simple fix for a real NMITD problem: finding a decent room
+                shouldn’t depend on luck.
+              </p>
             </Reveal>
           </div>
         </div>
@@ -363,9 +430,30 @@ function Home() {
             </div>
             <div className="space-y-3">
               {[
-                { initials: "AR", name: "Asha R.", meta: "MMS - 1st year", budget: "Rs 6-8k", score: 92, habits: ["Early riser", "Veg", "Quiet study"] },
-                { initials: "MK", name: "Mehul K.", meta: "PGDM - 1st year", budget: "Rs 7-9k", score: 88, habits: ["Night owl", "Non-veg", "Gym"] },
-                { initials: "SP", name: "Sneha P.", meta: "MMS - 2nd year", budget: "Rs 5-7k", score: 84, habits: ["Weekday study", "Veg", "Tidy room"] },
+                {
+                  initials: "AR",
+                  name: "Asha R.",
+                  meta: "MMS - 1st year",
+                  budget: "Rs 6-8k",
+                  score: 92,
+                  habits: ["Early riser", "Veg", "Quiet study"],
+                },
+                {
+                  initials: "MK",
+                  name: "Mehul K.",
+                  meta: "PGDM - 1st year",
+                  budget: "Rs 7-9k",
+                  score: 88,
+                  habits: ["Night owl", "Non-veg", "Gym"],
+                },
+                {
+                  initials: "SP",
+                  name: "Sneha P.",
+                  meta: "MMS - 2nd year",
+                  budget: "Rs 5-7k",
+                  score: 84,
+                  habits: ["Weekday study", "Veg", "Tidy room"],
+                },
               ].map((profile, index) => (
                 <div
                   key={profile.name}
@@ -388,7 +476,10 @@ function Home() {
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {profile.habits.map((habit) => (
-                      <span key={habit} className="rounded-full border border-border bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                      <span
+                        key={habit}
+                        className="rounded-full border border-border bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
+                      >
                         {habit}
                       </span>
                     ))}
@@ -404,8 +495,12 @@ function Home() {
                 <Users size={18} />
               </div>
               <div>
-                <p className="m-0 text-sm font-bold text-foreground">Find a roommate before you move.</p>
-                <p className="m-0 mt-1 text-xs text-muted-foreground">Budget, routine, and habits, in one place.</p>
+                <p className="m-0 text-sm font-bold text-foreground">
+                  Find a roommate before you move.
+                </p>
+                <p className="m-0 mt-1 text-xs text-muted-foreground">
+                  Budget, routine, and habits, in one place.
+                </p>
               </div>
             </div>
           </div>
@@ -418,9 +513,15 @@ function Home() {
             awkward guessing, more honest matches.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            <span className="inline-flex items-center rounded-full border border-border bg-[var(--surface)] px-3 py-2 text-[13px] font-medium text-foreground">Early bird / night owl</span>
-            <span className="inline-flex items-center rounded-full border border-border bg-[var(--surface)] px-3 py-2 text-[13px] font-medium text-foreground">Veg / non-veg</span>
-            <span className="inline-flex items-center rounded-full border border-border bg-[var(--surface)] px-3 py-2 text-[13px] font-medium text-foreground">Shared budget</span>
+            <span className="inline-flex items-center rounded-full border border-border bg-[var(--surface)] px-3 py-2 text-[13px] font-medium text-foreground">
+              Early bird / night owl
+            </span>
+            <span className="inline-flex items-center rounded-full border border-border bg-[var(--surface)] px-3 py-2 text-[13px] font-medium text-foreground">
+              Veg / non-veg
+            </span>
+            <span className="inline-flex items-center rounded-full border border-border bg-[var(--surface)] px-3 py-2 text-[13px] font-medium text-foreground">
+              Shared budget
+            </span>
           </div>
           <Button asChild className="mt-6">
             <Link to="/roommates">
@@ -439,7 +540,10 @@ function Home() {
             <ul className="mt-6 space-y-3">
               {safetyChecklist.map((item) => (
                 <li key={item} className="flex items-start gap-3 text-sm text-foreground">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]"
+                    aria-hidden="true"
+                  />
                   <span>{item}</span>
                 </li>
               ))}
@@ -449,7 +553,7 @@ function Home() {
             <span className="eyebrow">Why we built this</span>
             <h2 className="mt-3">A small project for a real campus problem.</h2>
             <p className="mt-4">
-              CampusConnect started because finding a room near NMITD usually meant WhatsApp
+              {BRAND_NAME} started because finding a room near NMITD usually meant WhatsApp
               forwards, broker calls, and a lot of guessing. We wanted one calm place where students
               could see options, compare them, and talk to real people.
             </p>
@@ -463,7 +567,9 @@ function Home() {
               </div>
               <div>
                 <p className="mb-0 text-sm font-bold text-foreground">Built around NMITD life</p>
-                <p className="mb-0 text-sm text-muted-foreground">Walk, auto, train. Real student routines.</p>
+                <p className="mb-0 text-sm text-muted-foreground">
+                  Walk, auto, train. Real student routines.
+                </p>
               </div>
             </div>
           </Reveal>
@@ -507,8 +613,3 @@ function Home() {
     </>
   );
 }
-
-
-
-
-

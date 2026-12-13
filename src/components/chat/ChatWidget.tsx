@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Bot, MessageCircle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { chat } from "@/lib/chat.functions";
+import { BRAND_NAME } from "@/lib/brand";
 import { ChatInput } from "./ChatInput";
 import { ChatMessage, TypingIndicator } from "./ChatMessage";
 import {
@@ -266,7 +267,7 @@ function Welcome({ onPick }: { onPick: (prompt: string) => void }) {
     <div className="rounded-[14px] border border-[var(--border)] bg-[var(--card)] p-4">
       <p className="m-0 text-sm font-bold text-[var(--foreground)]">Hi, I&apos;m CampusBot.</p>
       <p className="mb-0 mt-1.5 text-[13px] leading-relaxed text-[var(--muted-foreground)]">
-        Ask me about rooms near NMITD, rent, or finding a roommate. I use live CampusConnect
+        Ask me about rooms near NMITD, rent, or finding a roommate. I use live {BRAND_NAME}
         listings and platform help, not a fixed FAQ.
       </p>
       <div className="mt-3 space-y-1.5">

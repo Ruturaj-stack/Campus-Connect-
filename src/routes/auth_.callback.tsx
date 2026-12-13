@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account";
 import { cleanAuthUrl, completeVerificationSession } from "@/lib/auth-verification";
 import { pageHead } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/auth_/callback")({
   ssr: false,
-  head: () => pageHead("Verifying email", "Completing your CampusConnect sign-in."),
+  head: () => pageHead("Verifying email", `Completing your ${BRAND_NAME} sign-in.`),
   component: AuthCallback,
 });
 

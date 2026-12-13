@@ -16,6 +16,7 @@ import { Header, Footer } from "@/components/campus/shell";
 import { ChatWidgetMount } from "@/components/chat/ChatWidgetMount";
 import { Toaster } from "@/components/ui/sonner";
 import { registerOffline } from "@/lib/offline";
+import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 
 const THEME_INIT = `(function(){try{var t=localStorage.getItem('cc-theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var theme=(t==='light'||t==='dark')?t:d;document.documentElement.classList.toggle('dark',theme==='dark');document.documentElement.style.colorScheme=theme;}catch(e){}})();`;
 
@@ -50,9 +51,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex items-center justify-center bg-background px-6 py-16 md:py-24">
       <div className="max-w-md text-center">
         <p className="eyebrow mb-3">SOMETHING BROKE</p>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">This page didn't load</h1>
         <p className="mt-3 text-base text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
@@ -85,14 +84,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#0E8C84" },
-      { title: "CampusConnect - Find your space. Find your people." },
+      { title: `${BRAND_NAME} - ${BRAND_TAGLINE}` },
       {
         name: "description",
         content: "Student accommodation and roommate connections, centered around your college.",
       },
-      { name: "author", content: "CampusConnect" },
-      { property: "og:title", content: "CampusConnect" },
-      { property: "og:description", content: "Find your space. Find your people." },
+      { name: "author", content: BRAND_NAME },
+      { name: "apple-mobile-web-app-title", content: BRAND_NAME },
+      { property: "og:title", content: BRAND_NAME },
+      { property: "og:site_name", content: BRAND_NAME },
+      { property: "og:description", content: BRAND_TAGLINE },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -145,5 +146,3 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
-
-

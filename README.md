@@ -1,4 +1,4 @@
-# CampusConnect
+# CampNest
 
 Find your space. Find your people.
 

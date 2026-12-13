@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/auth")({
   head: () =>
     pageHead(
       "Log in or create an account",
-      "Create your CampusConnect student or property owner account, or sign in to your space.",
+      `Create your ${BRAND_NAME} student or property owner account, or sign in to your space.`,
     ),
   component: Auth,
 });
@@ -100,7 +101,7 @@ function Auth() {
       </div>
 
       <div className="auth-form reveal">
-        <span className="eyebrow">CAMPUSCONNECT</span>
+        <span className="eyebrow">{BRAND_NAME.toUpperCase()}</span>
         <h1>
           {mode === "login"
             ? "Welcome back."

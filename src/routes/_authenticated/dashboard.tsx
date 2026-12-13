@@ -6,6 +6,7 @@ import { useRecordUpdates } from "@/hooks/use-record-updates";
 import { usePropertiesCosts } from "@/hooks/use-property-costs";
 import {
   LayoutDashboard,
+  House,
   Search,
   Users,
   DoorOpen,
@@ -47,9 +48,10 @@ import { Notifications } from "@/features/notifications";
 import { OwnerProperties, Enquiries } from "@/features/owner";
 import { Admin } from "@/features/admin";
 import { pageHead } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => pageHead("My space", "Your CampusConnect overview, requests, messages and listings."),
+  head: () => pageHead("My space", `Your ${BRAND_NAME} overview, requests, messages and listings.`),
   component: Dashboard,
 });
 
@@ -218,6 +220,19 @@ function Dashboard() {
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </Button>
         </div>
+        <Button
+          variant="ghost"
+          title={collapsed ? "Home" : undefined}
+          aria-label={collapsed ? "Home" : undefined}
+          asChild
+        >
+          <Link to="/">
+            <span className="sidebar-icon-wrap">
+              <House />
+            </span>
+            <span className="sidebar-label">Home</span>
+          </Link>
+        </Button>
         {nav.map((n) => {
           const Icon = n.i;
           const count = n.badgeKey ? badgeCounts[n.badgeKey] : 0;

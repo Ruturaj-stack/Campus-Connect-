@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { pageHead } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 export const Route = createFileRoute("/privacy")({
   head: () =>
     pageHead(
       "Privacy & safety",
-      "Your profile, contact details and conversations stay under your control on CampusConnect.",
+      `Your profile, contact details and conversations stay under your control on ${BRAND_NAME}.`,
     ),
   component: Privacy,
 });
@@ -27,7 +28,7 @@ function Privacy() {
       <h2>Verification is not a guarantee.</h2>
       <p>
         Listings are reviewed, but you should visit in person, confirm ownership, review the
-        agreement, and understand rent and deposit terms before making a payment. CampusConnect does
+        agreement, and understand rent and deposit terms before making a payment. {BRAND_NAME} does
         not collect accommodation payments.
       </p>
       <h2>Your account and preferences.</h2>

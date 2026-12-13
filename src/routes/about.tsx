@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/campus";
+import { BRAND_NAME } from "@/lib/brand";
 export const Route = createFileRoute("/about")({
   head: () =>
     pageHead(
       "Our story",
-      "CampusConnect brings student accommodation and roommate connections into one college-centered community.",
+      `${BRAND_NAME} brings student accommodation and roommate connections into one college-centered community.`,
     ),
   component: About,
 });
@@ -19,7 +20,7 @@ function About() {
         with shouldn’t make it harder.
       </p>
       <p>
-        CampusConnect brings student-friendly accommodation, roommate discovery, and spare-room
+        {BRAND_NAME} brings student-friendly accommodation, roommate discovery, and spare-room
         sharing into one institution-centered community. We’re starting with NMITD, with space for
         more colleges to join.
       </p>
