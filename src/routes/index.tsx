@@ -16,6 +16,7 @@ import {
   Moon,
   Search,
   ShieldCheck,
+  Sparkles,
   Users,
   Wallet,
 } from "lucide-react";
@@ -188,6 +189,18 @@ function Home() {
                 Search rooms
               </Button>
             </form>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button variant="outline" asChild>
+                <Link to="/concierge">
+                  <Sparkles aria-hidden="true" />
+                  Plan my move
+                </Link>
+              </Button>
+              <span className="max-w-[360px] text-sm text-muted-foreground">
+                Rooms, real monthly costs, roommate overlaps and a visit checklist in one plan.
+              </span>
+            </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-2">

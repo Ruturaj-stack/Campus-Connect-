@@ -24,7 +24,11 @@ export const CHAT_MAX_MESSAGES = 10;
 export const CHAT_MAX_CHARS = 500;
 export const CHAT_STORAGE_PREFIX = "cc-chat-v1";
 
+/** Starter that hands the student over to the multi-step Move Concierge. */
+export const CONCIERGE_STARTER_PROMPT = "Plan my whole move";
+
 export const STARTER_PROMPTS = [
+  CONCIERGE_STARTER_PROMPT,
   "Find a PG under ₹8,000",
   "Help me find a roommate",
   "How do I post a room?",
@@ -56,6 +60,10 @@ export function friendlyError(error: unknown): string {
     return "You're sending messages too quickly. Please wait a minute and try again.";
   }
   if (/^campusbot/i.test(message) || /^i couldn't/i.test(message)) return message;
+  if (/very busy right now|wait a bit and try again|can't reach the AI service|taking a break|isn't configured/i.test(message)) {
+    return message;
+  }
+  if (/^the ai/i.test(message)) return message;
   return "Something went wrong. Please try again.";
 }
 

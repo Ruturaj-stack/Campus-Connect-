@@ -4,6 +4,17 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { ChatListing } from "./chat-listing";
 import { LLM_MISSING_KEY_MESSAGE, llmApiKey, warnIfLlmKeyMissing } from "./llm-config.server";
 import { BRAND_NAME } from "./brand";
+import { llmFallbackModel } from "./llm-config.server";
+import {
+  callGeminiGenerateContent,
+  isAuthConfigError,
+  isBadRequestError,
+  isOverloadError,
+  isRateLimitError,
+  LlmConfigError,
+  LlmHttpError,
+  LlmNetworkError,
+} from "./llm-call.server";
 
 const MAX_MESSAGES = 10;
 const MAX_CHARS = 500;
@@ -62,12 +73,15 @@ function callsOf(parts: GeminiPart[]): ToolCall[] {
   return calls;
 }
 
+const CHAT_OVERLOAD_MESSAGE = "The AI is very busy right now. Please try again in a minute.";
+const CHAT_RATE_LIMIT_LLM_MESSAGE = "The AI is handling too many requests right now. Please wait a bit and try again.";
+
 async function callModel(contents: GeminiContent[], withTools: boolean): Promise<GeminiPart[]> {
   const apiKey = llmApiKey();
   const model = (process.env["LLM_MODEL"] || DEFAULT_MODEL).replace(/^models\//, "");
   if (!apiKey) {
     warnIfLlmKeyMissing();
-    throw new Error(LLM_MISSING_KEY_MESSAGE);
+    throw new LlmConfigError(LLM_MISSING_KEY_MESSAGE);
   }
 
   const body: Record<string, unknown> = {
@@ -80,26 +94,43 @@ async function callModel(contents: GeminiContent[], withTools: boolean): Promise
     body["tools"] = [{ functionDeclarations: TOOL_DECLARATIONS }];
   }
 
-  let response: Response;
+  let result;
   try {
-    response = await fetch(`${ENDPOINT}/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(30_000),
+    result = await callGeminiGenerateContent({
+      endpoint: ENDPOINT,
+      model,
+      fallbackModel: llmFallbackModel(),
+      apiKey,
+      body,
+      timeoutMs: 30_000,
+      perRequestTimeoutMs: 30_000,
+      label: "chat",
     });
   } catch (error) {
-    console.error("[chat] LLM request failed", error);
+    if (error instanceof LlmConfigError || isAuthConfigError(error)) {
+      throw new LlmConfigError(LLM_MISSING_KEY_MESSAGE);
+    }
+    if (isBadRequestError(error)) {
+      throw new Error("CampusBot couldn't understand that request. Please try again.");
+    }
+    if (isRateLimitError(error)) {
+      throw new Error(CHAT_RATE_LIMIT_LLM_MESSAGE);
+    }
+    if (isOverloadError(error)) {
+      throw new Error(CHAT_OVERLOAD_MESSAGE);
+    }
+    if (error instanceof LlmNetworkError || (error instanceof Error && /timeout|timed out|abort/i.test(error.message + error.name))) {
+      throw new Error("CampusBot can't reach the AI service right now. Please try again.");
+    }
+    if (error instanceof LlmHttpError) {
+      console.error("[chat] LLM responded", error.status);
+      throw new Error("CampusBot is taking a break. Please try again in a moment.");
+    }
+    console.error("[chat] LLM request failed");
     throw new Error("CampusBot can't reach the AI service right now. Please try again.");
   }
 
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("[chat] LLM responded", response.status, detail.slice(0, 300));
-    throw new Error("CampusBot is taking a break. Please try again in a moment.");
-  }
-
-  const payload: unknown = await response.json().catch(() => null);
+  const payload: unknown = await result.response.json().catch(() => null);
   if (!isRecord(payload)) {
     console.error("[chat] Unexpected LLM response shape");
     throw new Error("CampusBot sent an unexpected answer. Please try again.");
@@ -124,18 +155,28 @@ async function callModel(contents: GeminiContent[], withTools: boolean): Promise
 
 const buckets = new Map<string, number[]>();
 
-function allowMessage(userId: string): boolean {
-  const now = Date.now();
+function pruneHits(userId: string, now: number): number[] {
   const hits = (buckets.get(userId) ?? []).filter((time) => time > now - RATE_WINDOW_MS);
-  if (hits.length >= RATE_LIMIT) return false;
-  hits.push(now);
   buckets.set(userId, hits);
+  return hits;
+}
+
+function canSendMessage(userId: string): boolean {
+  const now = Date.now();
+  const hits = pruneHits(userId, now);
   if (buckets.size > 500) {
     for (const [key, times] of buckets) {
       if (!times.some((time) => time > now - RATE_WINDOW_MS)) buckets.delete(key);
     }
   }
-  return true;
+  return hits.length < RATE_LIMIT;
+}
+
+function recordMessage(userId: string): void {
+  const now = Date.now();
+  const hits = pruneHits(userId, now);
+  hits.push(now);
+  buckets.set(userId, hits);
 }
 
 export const chat = createServerFn({ method: "POST" })
@@ -148,7 +189,7 @@ export const chat = createServerFn({ method: "POST" })
       return { reply: LLM_MISSING_KEY_MESSAGE, listings: [] as ChatListing[] };
     }
 
-    if (!allowMessage(context.userId)) {
+    if (!canSendMessage(context.userId)) {
       throw new Error("You're sending messages too quickly. Please wait a minute and try again.");
     }
 
@@ -174,7 +215,10 @@ export const chat = createServerFn({ method: "POST" })
       const text = textOf(parts);
       if (text) reply = text;
       const calls = callsOf(parts);
-      if (!calls.length) return { reply: reply || FALLBACK, listings: [...found.values()] };
+      if (!calls.length) {
+        recordMessage(context.userId); // count only completed chat
+        return { reply: reply || FALLBACK, listings: [...found.values()] };
+      }
 
       const responses: GeminiPart[] = [];
       for (const call of calls) {
@@ -186,5 +230,6 @@ export const chat = createServerFn({ method: "POST" })
     }
 
     const final = await callModel(contents, false);
+    recordMessage(context.userId); // count only completed chat
     return { reply: textOf(final) || reply || FALLBACK, listings: [...found.values()] };
   });

@@ -62,6 +62,7 @@ export function Logo() {
 const navItems = [
   { to: "/", label: "Home" },
   { to: "/explore", label: "Explore stays" },
+  { to: "/concierge", label: "Plan my move" },
   { to: "/roommates", label: "Find roommates" },
   { to: "/how-it-works", label: "How it works" },
   { to: "/about", label: "About us" },
@@ -159,6 +160,7 @@ export function Footer() {
         <div>
           <span className="eyebrow">DISCOVER</span>
           <Link to="/explore">Student accommodation</Link>
+          <Link to="/concierge">Move Concierge</Link>
           <Link to="/roommates">Find a roommate</Link>
           <Link to="/dashboard">Share a room</Link>
         </div>

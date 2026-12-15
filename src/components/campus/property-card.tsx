@@ -6,11 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CostBadge } from "@/components/campus/cost-calculator/CostBadge";
 import { CardPhotoCarousel } from "@/components/campus/photo-gallery";
+import { TrustBadge } from "@/components/campus/trust-badge";
 import { usePropertyCosts } from "@/hooks/use-property-costs";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/features/account";
 import type { PropertyCosts } from "@/lib/costCalculator";
 import type { Row } from "@/lib/campus";
+import type { TrustScore } from "@/lib/trust-score";
 
 export function PropertyCard({
   property,
@@ -18,12 +20,14 @@ export function PropertyCard({
   costsLoading,
   priority = false,
   className = "",
+  trustScore,
 }: {
   property: Row<"properties"> & { property_images: { url: string; position?: number }[] };
   costs?: PropertyCosts | null;
   costsLoading?: boolean;
   priority?: boolean;
   className?: string;
+  trustScore?: TrustScore | undefined;
 }) {
   const { user } = useAccount();
   const qc = useQueryClient();
@@ -101,9 +105,14 @@ export function PropertyCard({
           {property.available_beds} beds
         </span>
       </div>
-      <Link to="/properties/$id" params={{ id: property.id }}>
-        <h3>{property.name}</h3>
-      </Link>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Link to="/properties/$id" params={{ id: property.id }}>
+            <h3>{property.name}</h3>
+          </Link>
+        </div>
+        {trustScore ? <TrustBadge score={trustScore} compact className="mt-0.5 shrink-0" /> : null}
+      </div>
       <p>
         <MapPin size={14} />
         {property.location}
@@ -113,7 +122,7 @@ export function PropertyCard({
         ₹{property.rent.toLocaleString("en-IN")}
         <span>/ month</span>
         <Link to="/properties/$id" params={{ id: property.id }}>
-          View stay ↗
+          View stay →
         </Link>
       </div>
     </article>

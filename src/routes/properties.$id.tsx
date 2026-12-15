@@ -41,6 +41,9 @@ import { usePropertiesCosts } from "@/hooks/use-property-costs";
 import { trackRecentlyViewed } from "@/lib/recently-viewed";
 import { pageHead } from "@/lib/campus";
 import { BRAND_NAME } from "@/lib/brand";
+import { TrustBadge, TrustScorePanel } from "@/components/campus/trust-badge";
+import { getAreaStats } from "@/lib/trust-stats";
+import { areaStatsFor, scoreListing, TRUST_WEIGHTS, TRUST_LEVELS } from "@/lib/trust-score";
 
 const PropertyMap = lazy(() => import("@/features/property-map"));
 
@@ -141,6 +144,24 @@ function Detail() {
   }, [allProperties.data, p]);
   const similarIds = useMemo(() => similar.map((item) => item.id), [similar]);
   const similarCosts = usePropertiesCosts(similarIds);
+  const areaStats = useMemo(() => getAreaStats(allProperties.data ?? []), [allProperties.data]);
+  const trustScore = useMemo(() => {
+    if (!p) return null;
+    return scoreListing(
+      { ...p, photo_count: imagePaths.length },
+      { areaStats: areaStatsFor(p, areaStats), otherListings: allProperties.data ?? [] },
+    );
+  }, [p, imagePaths.length, areaStats, allProperties.data]);
+  const similarTrust = useMemo(() => {
+    const map: Record<string, ReturnType<typeof scoreListing>> = {};
+    for (const item of similar) {
+      map[item.id] = scoreListing(
+        { ...item, photo_count: item.property_images?.length ?? 0 },
+        { areaStats: areaStatsFor(item, areaStats), otherListings: allProperties.data ?? [] },
+      );
+    }
+    return map;
+  }, [similar, areaStats, allProperties.data]);
 
   if (q.isPending) return <div className="loading">Loading this stay...</div>;
   if (q.isError)
@@ -267,7 +288,7 @@ function Detail() {
             <MapPin size={15} aria-hidden="true" />
             {p.location}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">`r`n            {trustScore ? <TrustBadge score={trustScore} /> : null}
             <Button variant="outline" size="sm" onClick={share}>
               <Share2 className="h-4 w-4" />
               Share
@@ -289,6 +310,18 @@ function Detail() {
             {p.description}
           </p>
 
+
+          {trustScore ? (
+            <details className="mt-6 rounded-xl border border-border bg-[var(--surface)]">
+              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-foreground">
+                Why this score
+                <span className="ml-2 text-xs font-normal text-muted-foreground">(automated checks)</span>
+              </summary>
+              <div className="border-t border-border px-4 pb-4 pt-3">
+                <TrustScorePanel score={trustScore} />
+              </div>
+            </details>
+          ) : null}
           <h2>Amenities</h2>
           {amenities.length ? (
             <div className="amenity-grid">
@@ -435,6 +468,7 @@ function Detail() {
                 property={property}
                 costs={similarCosts.data?.[property.id] ?? null}
                 costsLoading={similarCosts.isPending}
+                trustScore={similarTrust[property.id]}
               />
             ))}
           </div>
@@ -447,3 +481,9 @@ function Detail() {
     </div>
   );
 }
+
+
+
+
+
+

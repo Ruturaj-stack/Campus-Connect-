@@ -38,6 +38,22 @@ function How() {
         Students can submit spare beds through Share a Room. Owners can create properties with
         photos and availability. All submissions are reviewed before appearing publicly.
       </p>
+      <h2>How listing trust scores work</h2>
+      <p>
+        Each listing shows an automated 0-100 Trust Score (High / Medium / Low). It is based only on
+        listing details - never on an owner's name, identity, gender, religion, or any location
+        demographics. Automated checks, not a guarantee.
+      </p>
+      <p>
+        Signals we check (when data is available): price vs. the typical rent for the same area and
+        room type, photo count, description quality (very short, ALL CAPS, or pressure wording like
+        "pay advance now"/urgent), verification and recent updates, listing completeness (address,
+        deposit, amenities, distance, availability), and duplicate text across different owners. When
+        there isn't enough data, we show "not enough data" instead of guessing.
+      </p>
+      <p>
+        Tip: always visit in person and confirm details with the owner before paying.
+      </p>
       <Button asChild>
         <Link to="/auth">Get started</Link>
       </Button>

@@ -29,6 +29,8 @@ import { calculateActualCost, createFallbackPropertyCosts } from "@/lib/costCalc
 import { formatINR } from "@/lib/costConfig";
 import { pageHead, propertyTypes } from "@/lib/campus";
 import { cn } from "@/lib/utils";
+import { getAreaStats } from "@/lib/trust-stats";
+import { areaStatsFor, scoreListing } from "@/lib/trust-score";
 
 const PropertyMap = lazy(() => import("@/features/property-map"));
 
@@ -205,6 +207,17 @@ function Explore() {
     setVisibleCount(PAGE_SIZE);
   }, [filterSignature]);
 
+  const areaStats = useMemo(() => getAreaStats(rawProperties), [rawProperties]);
+  const trustById = useMemo(() => {
+    const map: Record<string, ReturnType<typeof scoreListing>> = {};
+    for (const item of properties) {
+      map[item.property.id] = scoreListing(
+        { ...item.property, photo_count: item.property.property_images?.length ?? 0 },
+        { areaStats: areaStatsFor(item.property, areaStats), otherListings: rawProperties },
+      );
+    }
+    return map;
+  }, [properties, rawProperties, areaStats]);
   const shown = properties.slice(0, visibleCount);
   const activeFilters: { key: string; label: string; clear: () => void }[] = [];
   if (location.trim())
@@ -505,6 +518,7 @@ function Explore() {
                       costs={item.costs}
                       costsLoading={costsQuery.isPending}
                       priority={index === 0}
+                      trustScore={trustById[item.property.id]}
                     />
                   ))}
                 </div>
@@ -602,3 +616,6 @@ function Explore() {
     </div>
   );
 }
+
+
+

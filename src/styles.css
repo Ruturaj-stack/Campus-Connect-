@@ -63,10 +63,12 @@
   --destructive: #d9483b;
   --destructive-foreground: #ffffff;
   --border: #cfe4df;
+  --border-hover: #a7d1ca;
   --input: #cfe4df;
   --ring: #0e8c84;
   --success: #2e9e6b;
   --warning: #e0a526;
+  --warning-ink: #8a5a00;
   --surface: #ffffff;
   --tint: #e7f5f2;
   --surface-2: #eef6f4;
@@ -95,10 +97,12 @@
   --destructive: #e86a5e;
   --destructive-foreground: #0c1b1c;
   --border: #234645;
+  --border-hover: #35615e;
   --input: #234645;
   --ring: #2bc4b8;
   --success: #4cc98a;
   --warning: #f0c45c;
+  --warning-ink: #f0c45c;
   --surface: #132a2b;
   --tint: #183d3d;
   --surface-2: #183334;
@@ -142,6 +146,11 @@ textarea {
 }
 button {
   cursor: pointer;
+}
+:where(a, button, input, select, textarea, summary, [role="button"]):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 svg {
   flex-shrink: 0;
@@ -2372,4 +2381,83 @@ img {
 
 .chat-bubble-bot .chat-meta {
   color: color-mix(in srgb, var(--chat-bot-fg) 85%, transparent);
+}
+
+/* ===== Shared small tags (Sunny Teal tokens only) ===== */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  background: var(--surface-2);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.tag-teal {
+  border-color: var(--border-hover);
+  background: var(--tint);
+  color: var(--primary-strong);
+}
+.tag-success {
+  border-color: var(--success);
+  background: var(--surface-2);
+  color: var(--foreground);
+}
+.tag-warning {
+  border-color: var(--warning-ink);
+  background: var(--surface-2);
+  color: var(--foreground);
+}
+.tag-danger {
+  border-color: var(--destructive);
+  background: var(--surface-2);
+  color: var(--foreground);
+}
+.tag-coral {
+  border-color: var(--border-hover);
+  background: var(--surface-2);
+  color: var(--foreground);
+}
+
+/* ===== Move Concierge results polish ===== */
+.concierge-pick {
+  transition: border-color 150ms ease;
+}
+.concierge-pick:hover {
+  border-color: var(--border-hover);
+}
+.concierge-pick[data-rank="1"] {
+  border-top: 2px solid var(--primary-strong);
+  border-left: 2px solid var(--primary-strong);
+}
+.concierge-panel > summary,
+.concierge-disclosure > summary {
+  list-style: none;
+}
+.concierge-panel > summary::-webkit-details-marker,
+.concierge-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.concierge-panel[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.trust-chip {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--foreground);
+}
+.trust-chip[data-level="high"] {
+  border-color: var(--success);
+}
+.trust-chip[data-level="medium"] {
+  border-color: var(--warning-ink);
+}
+.trust-chip[data-level="low"] {
+  border-color: var(--destructive);
 }

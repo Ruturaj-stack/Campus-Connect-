@@ -27,3 +27,11 @@ export function warnIfLlmKeyMissing(): boolean {
   }
   return missing;
 }
+
+
+/** Optional fallback model used only after primary model exhausts overload/rate-limit retries. */
+export function llmFallbackModel(): string | undefined {
+  if (typeof process === "undefined") return undefined;
+  const value = process.env["LLM_FALLBACK_MODEL"]?.trim();
+  return value ? value : undefined;
+}

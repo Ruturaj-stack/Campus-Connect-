@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { AlertCircle, Bot, MessageCircle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { chat } from "@/lib/chat.functions";
@@ -9,6 +10,7 @@ import {
   CHAT_MAX_CHARS,
   CHAT_MAX_MESSAGES,
   CHAT_STORAGE_PREFIX,
+  CONCIERGE_STARTER_PROMPT,
   STARTER_PROMPTS,
   friendlyError,
   newChatId,
@@ -18,6 +20,7 @@ import {
 } from "./chat-types";
 
 export default function ChatWidget({ userId }: { userId: string }) {
+  const navigate = useNavigate();
   const storageKey = `${CHAT_STORAGE_PREFIX}:${userId}`;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessageData[]>([]);
@@ -114,6 +117,11 @@ export default function ChatWidget({ userId }: { userId: string }) {
     if (busy) return;
     const content = text.trim().slice(0, CHAT_MAX_CHARS);
     if (!content) return;
+    if (content === CONCIERGE_STARTER_PROMPT) {
+      setOpen(false);
+      navigate({ to: "/concierge" });
+      return;
+    }
     const next = [...messages, { id: newChatId(), role: "user" as const, content }];
     setMessages(next);
     setDraft("");
